@@ -1,0 +1,28 @@
+name: Skrbloot bot
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # každé 3 hodiny
+  workflow_dispatch: {}        # spustenie ručne tlačidlom "Run workflow"
+permissions:
+  contents: write
+concurrency: bot
+jobs:
+  lov:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Lov zliav
+        run: python bot.py
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+      - name: Uložiť úlovky
+        run: |
+          git config user.name "Skrbloot bot"
+          git config user.email "skrbloot.sk@gmail.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Nové úlovky $(date -u +'%Y-%m-%d %H:%M')"
+          git push
