@@ -61,9 +61,9 @@ def steam_hladaj(extra=""):
                 continue
             appid = int(m.group(1))
             nazov = re.search(r'<span class="title">(.*?)</span>', r, re.S)
-            pct = re.search(r'class="discount_pct">\s*-?(\d+)%', r)
-            orig = re.search(r'class="discount_original_price">(.*?)</div>', r, re.S)
-            fin = re.search(r'class="discount_final_price[^"]*">(.*?)</div>', r, re.S)
+            pct = re.search(r'class="discount_pct"[^>]*>\s*-?(\d+)%', r)
+            orig = re.search(r'class="discount_original_price"[^>]*>(.*?)</div>', r, re.S)
+            fin = re.search(r'class="discount_final_price[^"]*"[^>]*>(.*?)</div>', r, re.S)
             rec = re.search(r'data-tooltip-html="[^"]*?(\d+)% of the ([\d,\.]+) user reviews', r)
             if not (nazov and pct and orig and fin):
                 continue
