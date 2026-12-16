@@ -187,6 +187,7 @@ def main():
         free = json.load(open("data/free.json"))["hry"] if os.path.exists("data/free.json") else []
 
     # Smarty.sk (eHUB) – hry na konzoly, príslušenstvo a merch
+    obchod = []
     try:
         import smarty
         obchod = smarty.spracuj(DNES)
@@ -240,6 +241,45 @@ def main():
                 print("  ! Discord:", e)
         else:
             print("[Discord – len výpis]", d["t"], d["n"])
+
+    # Smarty.sk -> Discord: zľavy a "Darček dňa" (odkazy sú partnerské)
+    hook_shop = os.environ.get("DISCORD_WEBHOOK_SHOP") or hook
+    def shop_embed(v, nadpis, farba):
+        cena = (f"~~{v['o']:.2f} €~~ → **{v['n']:.2f} €**  ·  **−{v['d']} %**" if v["d"]
+                else f"**{v['n']:.2f} €**")
+        druh = {"h": f"Hra pre {v['p']}", "a": "Príslušenstvo", "m": "Merch"}.get(v["cat"], "")
+        return {"username": "Skrbloot", "avatar_url": AVATAR, "embeds": [{
+            "title": f"{nadpis}{v['t']}", "url": v["url"],
+            "description": f"{cena}\n{druh} · skladom na Smarty.sk",
+            "color": farba, "thumbnail": {"url": v["img"]},
+            "footer": {"text": "Smarty.sk · partnerský odkaz, cenu ti nezvyšuje"},
+        }]}
+
+    if stare:
+        def smarty_bola(v):
+            p = poslane.get(f"smarty:{v['sid']}")
+            if not p:
+                return False
+            dni = (datetime.date.fromisoformat(DNES) - datetime.date.fromisoformat(p[0])).days
+            return dni < 14 and v["n"] >= p[1] - 0.01
+        zlacnene = [v for v in obchod if v["d"] >= 10 and v["cat"] in ("h", "a") and not smarty_bola(v)]
+        for v in zlacnene[:4]:
+            if posli(hook_shop, shop_embed(v, "", 0xE3261B)):
+                poslane[f"smarty:{v['sid']}"] = [DNES, v["n"]]
+
+        # Darček dňa: raz denne podvečer (od 16:00 nášho času)
+        if f"gift:{DNES}" not in poslane and TERAZ.hour >= 15:
+            nuda = re.compile(r"podložk|kľúčenk|náhodn|booster|chinese|japanese", re.I)
+            nedavno = {k.split(":", 1)[1] for k, v in poslane.items() if k.startswith("darcek:")}
+            kandidati = [v for v in obchod if 15 <= v["n"] <= 90 and not nuda.search(v["t"])
+                         and v["sid"] not in nedavno]
+            kandidati.sort(key=lambda v: (-v["d"], v["sid"]))
+            if kandidati:
+                vyber = [v for v in kandidati if v["d"]] or kandidati
+                v = vyber[int(DNES.replace("-", "")) % len(vyber)]
+                if posli(hook_shop, shop_embed(v, "🎁 Darček dňa: ", 0xFFC83D)):
+                    poslane[f"gift:{DNES}"] = [DNES, 0]
+                    poslane[f"darcek:{v['sid']}"] = [DNES, v["n"]]
 
     # hry zadarmo -> #zadarmo
     hook_free = os.environ.get("DISCORD_WEBHOOK_FREE")
