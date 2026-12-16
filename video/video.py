@@ -34,6 +34,9 @@ def nacitaj(meno, kluc):
 
 STEAM = nacitaj("deals.json", "zlavy")
 SHOP = nacitaj("shop.json", "produkty")
+ZNAME = ("dualsense", "dualshock", "ovládač", "controller", "hyperx", "razer", "logitech", "steelseries",
+         "nintendo", "pokémon", "pokemon", "funko", "lego", "zelda", "mario", "minecraft", "ea sports fc",
+         "call of duty", "gta", "spider-man", "hogwarts", "elden", "assassin", "playstation", "xbox", "meta quest")
 NUDA = ("podložk", "kľúčenk", "náhodn", "booster", "chinese", "japanese", "hrnček", "tričko")
 
 
@@ -102,9 +105,13 @@ def format_dna():
                         "5 hier pod 5 € na Steame 🎮💸 Ktorú berieš? 👇", ["#steam", "#lacnehry", "#pcgaming"]))
     # 3) Darčeky zo Smarty (zarábajú)
     dar = [v for v in SHOP if 15 <= v["n"] <= 90 and not any(s in v["t"].lower() for s in NUDA)]
-    dar.sort(key=lambda v: (-v.get("d", 0), v["cat"]))
-    mix, by = [], {}
+    dar.sort(key=lambda v: (-v.get("d", 0), -any(z in v["t"].lower() for z in ZNAME), v["cat"]))
+    mix, by, videne = [], {}, set()
     for v in dar:
+        kluc = " ".join(v["t"].lower().replace("(", " ").split()[:3])   # bez podobných kusov
+        if kluc in videne:
+            continue
+        videne.add(kluc)
         by.setdefault(v["cat"], []).append(v)
     for c in by:
         by[c] = vyber(by[c], 5)
@@ -230,7 +237,7 @@ def main():
     video = os.path.join(OUT, f"skrbloot_{DNES.isoformat()}.mp4")
     render(V, video)
     text = (f"{popis}\nĎalšie overené zľavy nájdeš na skrbloot.sk\n"
-            f"{' '.join(tagy + ['#hry', '#gaming', '#slovensko', '#skrbloot'])}")
+            f"{' '.join(dict.fromkeys(tagy + ['#hry', '#gaming', '#slovensko', '#skrbloot']))}")
     open(os.path.join(OUT, "popis.txt"), "w", encoding="utf-8").write(text)
     print("Hotovo:", video, os.path.getsize(video) // 1024, "kB")
     hook = os.environ.get("DISCORD_WEBHOOK_VIDEO")
