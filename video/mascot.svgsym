@@ -1,0 +1,25 @@
+<symbol id="sk" viewBox="0 0 200 230">
+<ellipse cx="100" cy="218" rx="62" ry="9" fill="#000" opacity=".18"/>
+<path d="M62 70 C22 92 18 150 30 184 C40 212 160 212 170 184 C182 150 178 92 138 70 Z" fill="#b8803f"/>
+<path d="M150 82 C178 110 182 160 168 188 C156 206 128 212 112 212 C150 196 166 150 150 82Z" fill="#94622b"/>
+<path d="M44 168 l12 -6 M50 176 l12 -6 M44 160 l26 18" stroke="#7a4f20" stroke-width="3" stroke-linecap="round" fill="none"/>
+<rect x="40" y="152" width="34" height="30" rx="4" fill="#cf9a55" transform="rotate(-12 57 167)"/>
+<path d="M44 154 l28 -6 M46 180 l28 -6" stroke="#7a4f20" stroke-width="2" stroke-dasharray="4 3" transform="rotate(-12 57 167)"/>
+<path d="M66 40 C58 22 72 14 80 26 C84 10 100 8 104 24 C112 8 130 14 124 32 C140 30 142 48 130 54 L70 58 C58 56 56 44 66 40Z" fill="#c99252"/>
+<path d="M64 60 C88 70 112 70 138 60 L140 72 C112 82 88 82 62 72Z" fill="#5a3a18"/>
+<path d="M134 68 C150 74 156 88 152 100" stroke="#5a3a18" stroke-width="3" fill="none"/>
+<g transform="rotate(14 152 112)"><path d="M140 100 h30 v28 h-30 l-8 -14z" fill="#e8251a"/><circle cx="141" cy="114" r="3" fill="#fff"/><text x="157" y="119" font-family="Archivo Black,sans-serif" font-size="12" fill="#fff" text-anchor="middle">-90</text></g>
+<path d="M66 100 L92 108" stroke="#2a1a0a" stroke-width="7" stroke-linecap="round"/>
+<path d="M134 100 L108 108" stroke="#2a1a0a" stroke-width="7" stroke-linecap="round"/>
+<ellipse cx="80" cy="122" rx="15" ry="13" fill="#fff"/><ellipse cx="120" cy="122" rx="15" ry="13" fill="#fff"/>
+<circle cx="88" cy="125" r="6.5" fill="#141210"/><circle cx="128" cy="125" r="6.5" fill="#141210"/>
+<circle cx="90" cy="122" r="2" fill="#fff"/><circle cx="130" cy="122" r="2" fill="#fff"/>
+<path d="M70 146 C86 166 120 166 134 144 C118 152 88 154 70 146Z" fill="#3a2010"/>
+<rect x="108" y="148" width="9" height="9" rx="2" fill="#ffd400"/>
+<rect x="88" y="149" width="8" height="7" rx="1" fill="#fff"/>
+<circle cx="100" cy="186" r="26" fill="#ffd400" stroke="#c99a00" stroke-width="4"/>
+<circle cx="100" cy="186" r="18" fill="none" stroke="#c99a00" stroke-width="2"/>
+<text x="100" y="196" font-family="Archivo Black,sans-serif" font-size="26" fill="#9a7400" text-anchor="middle">€</text>
+<path d="M58 170 C64 186 72 192 80 190" stroke="#94622b" stroke-width="12" stroke-linecap="round" fill="none"/>
+<path d="M142 170 C136 186 128 192 120 190" stroke="#94622b" stroke-width="12" stroke-linecap="round" fill="none"/>
+</symbol>
