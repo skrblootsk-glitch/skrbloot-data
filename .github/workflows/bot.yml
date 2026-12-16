@@ -21,6 +21,7 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           DISCORD_WEBHOOK_FREE: ${{ secrets.DISCORD_WEBHOOK_FREE }}
           DISCORD_WEBHOOK_NEWS: ${{ secrets.DISCORD_WEBHOOK_NEWS }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       - name: Uložiť úlovky
         run: |
           git config user.name "Skrbloot bot"
