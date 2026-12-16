@@ -281,6 +281,16 @@ def main():
                     poslane[f"gift:{DNES}"] = [DNES, 0]
                     poslane[f"darcek:{v['sid']}"] = [DNES, v["n"]]
 
+    # týždenný e-mail so zľavami (štvrtok podvečer)
+    if os.environ.get("BREVO_API_KEY") and TERAZ.weekday() == 3 and TERAZ.hour >= 15 \
+            and f"news:{DNES}" not in poslane:
+        try:
+            import newsletter
+            if newsletter.posli_tyzdenny(deals, obchod, free, TERAZ.date()):
+                poslane[f"news:{DNES}"] = [DNES, 0]
+        except Exception as e:
+            print("  ! Newsletter:", e)
+
     # hry zadarmo -> #zadarmo
     hook_free = os.environ.get("DISCORD_WEBHOOK_FREE")
     for g in free:
