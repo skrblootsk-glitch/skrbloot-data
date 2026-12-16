@@ -186,6 +186,15 @@ def main():
         print("  ! Epic sa nepodaril:", e)
         free = json.load(open("data/free.json"))["hry"] if os.path.exists("data/free.json") else []
 
+    # Smarty.sk (eHUB) – hry na konzoly, príslušenstvo a merch
+    try:
+        import smarty
+        obchod = smarty.spracuj(DNES)
+        json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "produkty": obchod},
+                  open("data/shop.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    except Exception as e:
+        print("  ! Smarty sa nepodaril:", e)
+
     json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "zlavy": deals},
               open("data/deals.json", "w"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "hry": free},
