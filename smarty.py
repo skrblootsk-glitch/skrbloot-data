@@ -1,0 +1,126 @@
+"""Smarty.sk cez eHUB – herné produkty z XML feedu s affiliate odkazmi.
+
+Feed nemá pôvodnú cenu, preto si ceny ukladáme sami (data/smarty_hist.json)
+a zľavu počítame oproti najvyššej cene za posledných 30 dní.
+"""
+import json, os, re, datetime, urllib.request, urllib.parse
+import xml.etree.ElementTree as ET
+
+FEED = os.environ.get("SMARTY_FEED") or \
+    "https://app.dotidot.io/data_feed_exports/11154.xml?token=b7ea114e6f6007a1"
+AFF = "https://ehub.cz/system/scripts/click.php?a_aid=1ea9c589&a_bid=363310dd&desturl="
+UA = {"User-Agent": "Mozilla/5.0 (Skrbloot bot; +https://skrbloot.sk)"}
+
+HRY = {  # kategória vo feede -> (platforma, formát)
+    "Hry na PS5": ("PS5", "b"), "Hry na PS4": ("PS4", "b"),
+    "Hry na Nintendo Switch": ("Switch", "b"), "Hry na Nintendo Switch 2": ("Switch", "b"),
+    "Hry na Xbox Series": ("Xbox", "b"), "Hry na Xbox One": ("Xbox", "b"),
+    "Hry na PC": ("PC", "b"),
+    "Digitálne hry na Xbox Series": ("Xbox", "k"), "Digitálne hry na Xbox One": ("Xbox", "k"),
+    "Digitálne hry na PC": ("PC", "k"), "Digitálne hry na systém PS4": ("PS4", "k"),
+}
+PRISLUSENSTVO = {"Herné ovládače", "Konzoly", "VR Headsety", "Herné sedačky",
+                 "Konzolové príslušenstvo", "Herné sety", "Retro konzola"}
+LEN_HERNE = {"Slúchadlá", "Myši", "Klávesnice", "Podložky", "Mikrofóny"}
+HERNE_SLOVA = re.compile(r"gaming|hern[éáýí]|gamer|razer|hyperx|steelseries|logitech g|"
+                         r"corsair|turtle beach|\brog\b|genesis|trust gxt|roccat|"
+                         r"playstation|dualsense|xbox|nintendo|pulse", re.I)
+MERCH = {"Funko POP!", "Figúrky", "LEGO", "Pokémon karty", "Plyšové hračky",
+         "Hrnčeky", "Tričká", "Kľúčenky", "MTG karty", "One Piece karty", "Yu-Gi-Oh! karty"}
+NA_SKLADE = re.compile(r"^(Na sklade|Skladom|K dodání ihned)", re.I)
+LIMIT = {"h": 60, "a": 200, "m": 150}   # koľko položiek bez zľavy ukážeme (na platformu pri hrách)
+
+
+def platforma(nazov):
+    n = nazov.lower()
+    if "ps5" in n or "dualsense" in n or "playstation 5" in n: return "PS5"
+    if "ps4" in n or "dualshock" in n or "playstation 4" in n: return "PS4"
+    if "xbox" in n: return "Xbox"
+    if "switch" in n or "nintendo" in n: return "Switch"
+    return "PC"
+
+
+def nacitaj_feed():
+    req = urllib.request.Request(FEED, headers=UA)
+    with urllib.request.urlopen(req, timeout=300) as r:
+        for _, el in ET.iterparse(r, events=("end",)):
+            if el.tag != "SHOPITEM":
+                continue
+            g = lambda t: (el.findtext(t) or "").strip()
+            alt = [x.text.strip() for x in el.findall("IMGURL_ALTERNATIVE") if x.text]
+            yield {
+                "id": g("ITEM_ID"), "t": g("PRODUCTNAME") or g("PRODUCT"),
+                "url": g("URL"), "img": alt[0] if alt else g("IMGURL"),
+                "n": g("PRICE_VAT"), "kat": g("CATEGORYTEXT"), "vyr": g("MANUFACTURER"),
+                "typ": g("ITEM_TYPE"), "sklad": g("STORE_STATUS"),
+            }
+            el.clear()
+
+
+def zarad(x):
+    """Vráti (cat, platforma, formát) alebo None, ak produkt nechceme."""
+    k = x["kat"]
+    if k in HRY:
+        return ("h",) + HRY[k]
+    if k in PRISLUSENSTVO:
+        return ("a", platforma(x["t"]), "b")
+    if k in LEN_HERNE and HERNE_SLOVA.search(x["t"] + " " + x["vyr"]):
+        return ("a", platforma(x["t"]), "b")
+    if k in MERCH:
+        return ("m", "Merch", "b")
+    return None
+
+
+def spracuj(dnes):
+    """Stiahne feed, aktualizuje históriu a vráti zoznam produktov pre web."""
+    cesta = "data/smarty_hist.json"
+    hist = json.load(open(cesta)) if os.path.exists(cesta) else {}
+    od30 = (datetime.date.fromisoformat(dnes) - datetime.timedelta(days=30)).isoformat()
+    vsetky = []
+    for x in nacitaj_feed():
+        if x["typ"] != "new" or not NA_SKLADE.match(x["sklad"]):
+            continue
+        z = zarad(x)
+        if not z:
+            continue
+        try:
+            n = round(float(x["n"].replace(",", ".")), 2)
+        except ValueError:
+            continue
+        if n <= 0 or not x["url"].startswith("https://www.smarty.sk/"):
+            continue
+        h = hist.setdefault(x["id"], [])
+        if h and h[-1][0] == dnes:
+            h[-1][1] = n            # posledná cena dňa
+        else:
+            h.append([dnes, n])
+        hist[x["id"]] = h[-90:]
+        pred = [c for d, c in h[:-1] if d >= od30]
+        ref = max(pred) if pred else n
+        d = round((ref - n) / ref * 100) if ref > n else 0
+        cat, p, f = z
+        vsetky.append({
+            "sid": x["id"], "t": x["t"], "p": p, "f": f, "cat": cat, "s": "Smarty.sk",
+            "o": ref if d >= 5 else n, "n": n, "d": d if d >= 5 else 0,
+            "min": min(c for _, c in h), "hist": h[-60:], "img": x["img"],
+            "url": AFF + urllib.parse.quote(x["url"], safe=""),
+        })
+
+    # zľavnené berieme všetky, ostatné len výber (novšie produkty = vyššie ID)
+    zlavy = [v for v in vsetky if v["d"]]
+    ostatne = sorted((v for v in vsetky if not v["d"]), key=lambda v: -(int(v["sid"]) if v["sid"].isdigit() else 0))
+    pocty, vyber = {}, []
+    for v in ostatne:
+        kluc = (v["cat"], v["p"] if v["cat"] == "h" else "")
+        if pocty.get(kluc, 0) < LIMIT[v["cat"]]:
+            pocty[kluc] = pocty.get(kluc, 0) + 1
+            vyber.append(v)
+    zlavy.sort(key=lambda v: -v["d"])
+
+    # históriu držíme len pre produkty, ktoré sú vo feede (vypredané vypadnú)
+    aktivne = {v["sid"] for v in vsetky}
+    hist = {k: v for k, v in hist.items() if k in aktivne}
+    json.dump(hist, open(cesta, "w"), separators=(",", ":"))
+    print(f"Smarty: {len(vsetky)} herných produktov na sklade, so zľavou {len(zlavy)}, "
+          f"na web {len(zlavy) + len(vyber)}")
+    return zlavy + vyber
