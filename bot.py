@@ -17,6 +17,7 @@ UA = {"User-Agent": "Mozilla/5.0 (Skrbloot bot; +https://skrbloot.netlify.app)",
       "Accept-Language": "sk,en;q=0.8"}
 TERAZ = datetime.datetime.now(datetime.timezone.utc)
 DNES = TERAZ.date().isoformat()
+AVATAR = "https://raw.githubusercontent.com/skrblootsk-glitch/skrbloot-data/main/avatar.png"
 
 
 def stiahni(url, pokusy=3):
@@ -162,21 +163,49 @@ def main():
               open("data/free.json", "w"), ensure_ascii=False, indent=1)
     json.dump(historia, open("data/history.json", "w"), separators=(",", ":"))
 
-    nove = [d for d in deals if d["appid"] not in stare and (d["d"] >= 60 or (d["n"] <= d["min"] and len(d["hist"]) >= 7))]
+    # čo už išlo na Discord: {appid: [dátum, cena]} – rovnakú hru znova pošleme
+    # až po 14 dňoch, alebo skôr, ak zlacnela ešte viac
+    poslane = json.load(open("data/posted.json")) if os.path.exists("data/posted.json") else {}
+    def uz_bola(d):
+        p = poslane.get(str(d["appid"]))
+        if not p:
+            return False
+        dni = (datetime.date.fromisoformat(DNES) - datetime.date.fromisoformat(p[0])).days
+        return dni < 14 and d["n"] >= p[1] - 0.01
+
+    nove = [d for d in deals if d["appid"] not in stare and not uz_bola(d)
+            and (d["d"] >= 60 or (d["n"] <= d["min"] and len(d["hist"]) >= 7))]
     hook = os.environ.get("DISCORD_WEBHOOK")
     for d in nove[:PRAVIDLA["discord_max"]]:
-        text = (f"**{d['t']}** za **{d['n']:.2f} €** (−{d['d']} %) na Steame"
-                + (" · historické minimum!" if d["n"] <= d["min"] and len(d["hist"]) >= 7 else "")
-                + (" · CZ" if d["cz"] else "") + f"\n{d['url']}")
+        minimum = d["n"] <= d["min"] and len(d["hist"]) >= 7
+        popis = (f"~~{d['o']:.2f} €~~ → **{d['n']:.2f} €**  ·  **−{d['d']} %**"
+                 + ("\n🏆 Historické minimum!" if minimum else "")
+                 + f"\n👍 {d['rev_pct']} % kladných z {d['rev_n']:,} recenzií".replace(",", " ")
+                 + ("\n🇨🇿 V češtine" if d["cz"] else ""))
+        payload = {
+            "username": "Skrbloot",
+            "avatar_url": AVATAR,
+            "embeds": [{
+                "title": d["t"], "url": d["url"], "description": popis,
+                "color": 0xFFC83D, "image": {"url": d["img"]},
+                "footer": {"text": "Steam · overil Skrbloot"},
+            }],
+        }
         if hook and stare:   # pri úplne prvom spustení Discord nespamujeme
-            req = urllib.request.Request(hook, json.dumps({"content": text, "username": "Skrbloot"}).encode(),
+            req = urllib.request.Request(hook, json.dumps(payload).encode(),
                                          {"Content-Type": "application/json", **UA})
             try:
                 urllib.request.urlopen(req, timeout=20); time.sleep(1)
+                poslane[str(d["appid"])] = [DNES, d["n"]]
             except Exception as e:
                 print("  ! Discord:", e)
         else:
-            print("[Discord – len výpis]", text.replace("\n", "  "))
+            print("[Discord – len výpis]", d["t"], d["n"])
+
+    # staré záznamy (> 60 dní) zahodíme, nech súbor nerastie
+    poslane = {k: v for k, v in poslane.items()
+               if (datetime.date.fromisoformat(DNES) - datetime.date.fromisoformat(v[0])).days < 60}
+    json.dump(poslane, open("data/posted.json", "w"), separators=(",", ":"))
 
     print(f"\nHotovo: {len(deals)} zliav na web, zamietnutých {zamietnute}, "
           f"hry v češtine {sum(d['cz'] for d in deals)}, zadarmo {len(free)}, nových {len(nove)}.")
