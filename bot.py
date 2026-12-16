@@ -162,11 +162,11 @@ def main():
               open("data/free.json", "w"), ensure_ascii=False, indent=1)
     json.dump(historia, open("data/history.json", "w"), separators=(",", ":"))
 
-    nove = [d for d in deals if d["appid"] not in stare and (d["d"] >= 60 or d["n"] <= d["min"])]
+    nove = [d for d in deals if d["appid"] not in stare and (d["d"] >= 60 or (d["n"] <= d["min"] and len(d["hist"]) >= 7))]
     hook = os.environ.get("DISCORD_WEBHOOK")
     for d in nove[:PRAVIDLA["discord_max"]]:
         text = (f"**{d['t']}** za **{d['n']:.2f} €** (−{d['d']} %) na Steame"
-                + (" · historické minimum!" if d["n"] <= d["min"] else "")
+                + (" · historické minimum!" if d["n"] <= d["min"] and len(d["hist"]) >= 7 else "")
                 + (" · CZ" if d["cz"] else "") + f"\n{d['url']}")
         if hook and stare:   # pri úplne prvom spustení Discord nespamujeme
             req = urllib.request.Request(hook, json.dumps({"content": text, "username": "Skrbloot"}).encode(),
