@@ -1,0 +1,35 @@
+name: Skrbloot video
+
+on:
+  schedule:
+    - cron: "35 13 * * *"   # každý deň 14:35 nášho času (zimný čas)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Nástroje
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q playwright
+          python -m playwright install --with-deps chromium
+      - name: Video
+        env:
+          DISCORD_WEBHOOK_VIDEO: ${{ secrets.DISCORD_WEBHOOK_VIDEO }}
+        run: python video/video.py
+      - name: Na stiahnutie (Releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp out/skrbloot_*.mp4 out/skrbloot_dnes.mp4
+          gh release view video >/dev/null 2>&1 || gh release create video --title "Denné video" --notes "Najnovšie video pre TikTok. Súbor skrbloot_dnes.mp4 sa každý deň prepíše."
+          gh release upload video out/skrbloot_dnes.mp4 out/popis.txt --clobber
