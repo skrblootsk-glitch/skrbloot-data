@@ -10,7 +10,8 @@ PRAVIDLA = {
     "min_zlava": 40,          # % zľavy
     "min_recenzii": 2000,     # počet recenzií na Steame (len známe hry)
     "min_hodnotenie": 80,     # % pozitívnych recenzií
-    "max_strany": 4,          # 4 × 100 výsledkov zo Steamu
+    "max_strany": 8,          # 8 × 100 výsledkov zo Steamu
+    "max_zliav": 300,         # koľko zliav ide na web
     "discord_max": 8,         # max. nových zliav na Discord za jedno spustenie
 }
 UA = {"User-Agent": "Mozilla/5.0 (Skrbloot bot; +https://skrbloot.netlify.app)",
@@ -131,6 +132,8 @@ def posli(hook, payload):
 def main():
     os.makedirs("data", exist_ok=True)
     historia = json.load(open("data/history.json")) if os.path.exists("data/history.json") else {}
+    # od kedy je hra v zľave (keď zo zliav vypadne a vráti sa, je znova nová)
+    od_kedy = json.load(open("data/seen.json")) if os.path.exists("data/seen.json") else {}
     stare = {d["appid"] for d in json.load(open("data/deals.json"))["zlavy"]} if os.path.exists("data/deals.json") else set()
 
     print("Steam: hľadám zľavy…")
@@ -159,6 +162,7 @@ def main():
         x.update({
             "p": "PC", "s": "Steam", "f": "k", "cat": "h",
             "cz": x["appid"] in cz,
+            "od": od_kedy.setdefault(k, h[0][0] if x["appid"] in stare else DNES),
             "min": min(c for _, c in historia[k]),
             "hist": historia[k][-60:],
             "img": f"https://cdn.akamai.steamstatic.com/steam/apps/{x['appid']}/header.jpg",
@@ -166,9 +170,15 @@ def main():
         })
         deals.append(x)
 
-    # najprv hity: veľká zľava × obľúbenosť
-    deals.sort(key=lambda d: (-(d["d"] * min(d["rev_n"], 200000) ** 0.25)))
-    deals = deals[:150]
+    # najprv hity: veľká zľava × obľúbenosť, čerstvé zľavy dostanú bonus
+    def skore(d):
+        dni = (TERAZ.date() - datetime.date.fromisoformat(d["od"])).days
+        bonus = 1.8 if dni <= 1 else 1.4 if dni <= 3 else 1.0
+        return d["d"] * min(d["rev_n"], 200000) ** 0.25 * bonus
+    deals.sort(key=lambda d: -skore(d))
+    aktivne = {str(d["appid"]) for d in deals}
+    od_kedy = {k: v for k, v in od_kedy.items() if k in aktivne}
+    deals = deals[:PRAVIDLA["max_zliav"]]
 
     try:
         free = epic_zadarmo()
@@ -181,6 +191,7 @@ def main():
     json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "hry": free},
               open("data/free.json", "w"), ensure_ascii=False, indent=1)
     json.dump(historia, open("data/history.json", "w"), separators=(",", ":"))
+    json.dump(od_kedy, open("data/seen.json", "w"), separators=(",", ":"))
 
     # čo už išlo na Discord: {appid: [dátum, cena]} – rovnakú hru znova pošleme
     # až po 14 dňoch, alebo skôr, ak zlacnela ešte viac
