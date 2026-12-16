@@ -17,6 +17,11 @@ UA = {"User-Agent": "Mozilla/5.0 (Skrbloot bot; +https://skrbloot.netlify.app)",
       "Accept-Language": "sk,en;q=0.8"}
 TERAZ = datetime.datetime.now(datetime.timezone.utc)
 DNES = TERAZ.date().isoformat()
+VYPREDAJE = [  # veľké Steam výpredaje (zo Steamworks kalendára)
+    ("Steam Winter Sale", "2026-12-17", "2027-01-04"),
+    ("Steam Spring Sale", "2027-03-18", "2027-03-25"),
+    ("Steam Summer Sale", "2027-06-24", "2027-07-08"),
+]
 AVATAR = "https://raw.githubusercontent.com/skrblootsk-glitch/skrbloot-data/main/avatar.png"
 
 
@@ -107,6 +112,20 @@ def epic_zadarmo():
                     "url": f"https://store.epicgames.com/p/{slug}" if slug else "https://store.epicgames.com/free-games",
                 })
     return vystup
+
+
+def posli(hook, payload):
+    """Pošle správu na Discord webhook. Vráti True, ak sa podarilo."""
+    if not hook:
+        return False
+    req = urllib.request.Request(hook, json.dumps(payload).encode(),
+                                 {"Content-Type": "application/json", **UA})
+    try:
+        urllib.request.urlopen(req, timeout=20); time.sleep(1)
+        return True
+    except Exception as e:
+        print("  ! Discord:", e)
+        return False
 
 
 def main():
@@ -201,6 +220,48 @@ def main():
                 print("  ! Discord:", e)
         else:
             print("[Discord – len výpis]", d["t"], d["n"])
+
+    # hry zadarmo -> #zadarmo
+    hook_free = os.environ.get("DISCORD_WEBHOOK_FREE")
+    for g in free:
+        kluc = f"free:{g['url']}:{g['do']}"
+        if kluc in poslane:
+            continue
+        do = datetime.date.fromisoformat(g["do"])
+        payload = {"username": "Skrbloot", "avatar_url": AVATAR, "embeds": [{
+            "title": f"🎁 {g['t']} – ZADARMO",
+            "url": g["url"],
+            "description": f"Na **{g['kde']}** úplne zadarmo, hra ti ostane navždy.\n⏰ Stihni si ju vziať do **{do.day}. {do.month}.**",
+            "color": 0x4CC27A,
+            "footer": {"text": "skrbloot.sk · hry zadarmo"},
+        }]}
+        if posli(hook_free, payload):
+            poslane[kluc] = [DNES, 0]
+        elif not hook_free:
+            print("[Zadarmo – len výpis]", g["t"])
+
+    # začiatok veľkých výpredajov -> #oznamy
+    hook_news = os.environ.get("DISCORD_WEBHOOK_NEWS")
+    for nazov, od, do_ in VYPREDAJE:
+        kluc = f"sale:{od}"
+        if kluc in poslane or not (od <= DNES <= do_):
+            continue
+        d1, d2 = datetime.date.fromisoformat(od), datetime.date.fromisoformat(do_)
+        payload = {"username": "Skrbloot", "avatar_url": AVATAR,
+                   "content": "@everyone",
+                   "allowed_mentions": {"parse": ["everyone"]},
+                   "embeds": [{
+            "title": f"🔥 {nazov} práve začal!",
+            "url": "https://skrbloot.sk",
+            "description": (f"Výpredaj beží od **{d1.day}. {d1.month}.** do **{d2.day}. {d2.month}. {d2.year}**.\n"
+                            "Najlepšie overené zľavy nájdeš v 🔥│pc-zľavy a na **skrbloot.sk**. Skrbloot už vyhrabáva! 💰"),
+            "color": 0xE3261B,
+            "footer": {"text": "skrbloot.sk"},
+        }]}
+        if posli(hook_news, payload):
+            poslane[kluc] = [DNES, 0]
+        elif not hook_news:
+            print("[Oznam – len výpis]", nazov)
 
     # staré záznamy (> 60 dní) zahodíme, nech súbor nerastie
     poslane = {k: v for k, v in poslane.items()
