@@ -57,7 +57,7 @@ def zostav(deals, obchod, free, dnes):
     riadky.append('<tr><td style="font-family:Arial,sans-serif;font-size:20px;font-weight:bold;padding:18px 0 4px">🔥 Najväčšie zľavy na Steame</td></tr>')
     for g in steam:
         pozn = f"PC · Steam · −{g['d']} %" + (" · v češtine" if g.get("cz") else "")
-        riadky.append(karta(g["t"], g["img"], g["url"], eur(g["n"]), eur(g["o"]), pozn))
+        riadky.append(karta(g["t"], g["img"], g.get("web") or g["url"], eur(g["n"]), eur(g["o"]), pozn))
     if darceky:
         riadky.append('<tr><td style="font-family:Arial,sans-serif;font-size:20px;font-weight:bold;padding:18px 0 4px">🎮 Tipy pre hráčov zo Smarty.sk</td></tr>')
         for v in darceky:
