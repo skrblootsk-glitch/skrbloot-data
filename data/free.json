@@ -1,11 +1,39 @@
 {
- "aktualizovane": "2026-12-17T01:16+00:00",
+ "aktualizovane": "2026-12-17T03:09+00:00",
  "hry": [
   {
    "t": "Skull and Bones Deluxe Edition",
    "kde": "Epic Games Store",
    "do": "2026-12-17",
    "url": "https://store.epicgames.com/p/skull-and-bones--deluxe-edition"
+  }
+ ],
+ "predplatne": [
+  {
+   "sluzba": "PS Plus Essential",
+   "nadpis": "Mesačné hry na december",
+   "hry": [
+    "Tony Hawk’s Pro Skater 3+4",
+    "Dragon Ball Xenoverse 2",
+    "Amnesia: The Bunker"
+   ],
+   "url": "https://blog.playstation.com/2026/11/25/playstation-plus-monthly-games-for-december-tony-hawks-pro-skater-34-dragon-ball-xenoverse-2-amnesia-the-bunker/"
+  },
+  {
+   "sluzba": "PS Plus Extra a Premium",
+   "nadpis": "Nové v katalógu na december",
+   "hry": [
+    "Astro Bot",
+    "Mass Effect Legendary Edition",
+    "Dynasty Warriors: Origins"
+   ],
+   "url": "https://blog.playstation.com/2026/12/09/playstation-plus-game-catalog-for-december-astro-bot-mass-effect-legendary-edition-dynasty-warriors-origins-and-more/"
+  },
+  {
+   "sluzba": "Xbox Game Pass",
+   "nadpis": "ARC Raiders Drops Into XBOX Game Pass on December 3",
+   "hry": [],
+   "url": "https://news.xbox.com/en-us/2026/12/03/arc-raiders-game-pass/"
   }
  ]
 }
