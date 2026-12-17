@@ -291,6 +291,14 @@ def main():
         except Exception as e:
             print("  ! Newsletter:", e)
 
+    # stráženie ceny – e-maily ľuďom, ktorým hra klesla na cieľovú cenu
+    if os.environ.get("BREVO_API_KEY"):
+        try:
+            import straz
+            straz.spusti()
+        except Exception as e:
+            print("  ! Stráženie:", e)
+
     # hry zadarmo -> #zadarmo
     hook_free = os.environ.get("DISCORD_WEBHOOK_FREE")
     for g in free:
