@@ -75,7 +75,8 @@ def predplatne():
                 out.append({"sluzba": "Xbox Game Pass", "nadpis": "Nové hry v Game Passe", "hry": _zoznam(m.group(1)), "url": link})
                 break
             if re.search(r"Game Pass", nazov, re.I) and not re.search(r"cloud|free play", nazov, re.I):
-                out.append({"sluzba": "Xbox Game Pass", "nadpis": nazov, "hry": [], "url": link})
+                hra = re.sub(r"\s+(Drops|Comes|Arrives|Is Coming|Coming|Now Available|Joins|Launches).*$", "", nazov, flags=re.I)
+                out.append({"sluzba": "Xbox Game Pass", "nadpis": "Novinka v Game Passe", "hry": [hra] if hra != nazov else [], "url": link})
                 break
     except Exception as e:
         print("  ! Game Pass:", e)
