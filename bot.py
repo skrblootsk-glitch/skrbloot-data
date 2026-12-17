@@ -180,6 +180,24 @@ def main():
     od_kedy = {k: v for k, v in od_kedy.items() if k in aktivne}
     deals = deals[:PRAVIDLA["max_zliav"]]
 
+    # nové hry majú obrázky na inej adrese (s hashom) – zistíme ju zo Steamu a zapamätáme si ju
+    obr = json.load(open("data/obr.json")) if os.path.exists("data/obr.json") else {}
+    nove_obr = 0
+    for d in deals:
+        k = str(d["appid"])
+        if k not in obr and nove_obr < 60:
+            nove_obr += 1
+            try:
+                info = json.loads(stiahni(f"https://store.steampowered.com/api/appdetails?appids={k}&filters=basic&cc=sk"))
+                obr[k] = ((info.get(k) or {}).get("data") or {}).get("header_image", "").split("?")[0]
+            except Exception as e:
+                print("  ! Obrázok", k, e)
+            time.sleep(1.2)
+        if obr.get(k):
+            d["img"] = obr[k]
+    obr = {k: v for k, v in obr.items() if k in aktivne}
+    json.dump(obr, open("data/obr.json", "w"), separators=(",", ":"))
+
     try:
         free = epic_zadarmo()
     except Exception as e:
