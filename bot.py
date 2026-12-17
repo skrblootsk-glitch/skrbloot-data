@@ -213,6 +213,23 @@ def main():
     except Exception as e:
         print("  ! Epic sa nepodaril:", e)
         free = json.load(open("data/free.json"))["hry"] if os.path.exists("data/free.json") else []
+    free = [g for g in free if g.get("kde") not in ("Steam", "GOG")]
+    # ďalšie hry zadarmo (Steam -100 %, GOG) a hry v predplatnom (PS Plus, Game Pass)
+    predplatne = []
+    try:
+        import zadarmo
+        for zdroj in (lambda: zadarmo.steam(vsetky), zadarmo.gog):
+            try:
+                for f in zdroj():
+                    if f["url"] not in {g["url"] for g in free}:
+                        free.append(f)
+            except Exception as e:
+                print("  ! Zadarmo:", e)
+        predplatne = zadarmo.predplatne()
+    except Exception as e:
+        print("  ! Zadarmo modul:", e)
+    if not predplatne and os.path.exists("data/free.json"):
+        predplatne = json.load(open("data/free.json")).get("predplatne", [])
 
     # Smarty.sk (eHUB) – hry na konzoly, príslušenstvo a merch
     obchod = []
@@ -226,7 +243,7 @@ def main():
 
     json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "zlavy": deals},
               open("data/deals.json", "w"), ensure_ascii=False, separators=(",", ":"))
-    json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "hry": free},
+    json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "hry": free, "predplatne": predplatne},
               open("data/free.json", "w"), ensure_ascii=False, indent=1)
     json.dump(historia, open("data/history.json", "w"), separators=(",", ":"))
     json.dump(od_kedy, open("data/seen.json", "w"), separators=(",", ":"))
@@ -331,14 +348,18 @@ def main():
     # hry zadarmo -> #zadarmo
     hook_free = os.environ.get("DISCORD_WEBHOOK_FREE")
     for g in free:
-        kluc = f"free:{g['url']}:{g['do']}"
+        kluc = f"free:{g['url']}:{g.get('do', '')}"
         if kluc in poslane:
             continue
-        do = datetime.date.fromisoformat(g["do"])
+        if g.get("do"):
+            do = datetime.date.fromisoformat(g["do"])
+            kedy = f"⏰ Stihni si ju vziať do **{do.day}. {do.month}.**"
+        else:
+            kedy = "⏰ Stihni si ju vziať, kým akcia trvá."
         payload = {"username": "Skrbloot", "avatar_url": AVATAR, "embeds": [{
-            "title": f"🎁 {g['t']} – ZADARMO",
+            "title": f"🎁 {g['t']} - ZADARMO",
             "url": g["url"],
-            "description": f"Na **{g['kde']}** úplne zadarmo, hra ti ostane navždy.\n⏰ Stihni si ju vziať do **{do.day}. {do.month}.**",
+            "description": f"Na **{g['kde']}** úplne zadarmo, hra ti ostane navždy.\n{kedy}",
             "color": 0x4CC27A,
             "footer": {"text": "skrbloot.sk · hry zadarmo"},
         }]}
@@ -346,6 +367,22 @@ def main():
             poslane[kluc] = [DNES, 0]
         elif not hook_free:
             print("[Zadarmo – len výpis]", g["t"])
+
+    # nové hry v predplatnom (PS Plus, Game Pass) -> #zadarmo
+    for pr in predplatne:
+        kluc = f"pred:{pr['url']}"
+        if kluc in poslane or not hook_free:
+            continue
+        hry = "\n".join(f"• {h}" for h in pr["hry"]) or "Pozri si celý zoznam v článku."
+        payload = {"username": "Skrbloot", "avatar_url": AVATAR, "embeds": [{
+            "title": f"🎮 {pr['sluzba']}: {pr['nadpis']}",
+            "url": pr["url"],
+            "description": f"{hry}\n\nHráš, kým máš predplatné. Celý zoznam na skrbloot.sk",
+            "color": 0x2F6FDB,
+            "footer": {"text": "skrbloot.sk · v predplatnom"},
+        }]}
+        if posli(hook_free, payload):
+            poslane[kluc] = [DNES, 0]
 
     # začiatok veľkých výpredajov -> #oznamy
     hook_news = os.environ.get("DISCORD_WEBHOOK_NEWS")
