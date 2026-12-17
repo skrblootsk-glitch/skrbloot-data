@@ -215,14 +215,18 @@ def render(V, cesta):
         os.remove(c)
 
 
-def posli_discord(hook, video, text):
+def posli_discord(hook, subory, text):
+    if isinstance(subory, str):
+        subory = [subory]
     hranica = uuid.uuid4().hex
     telo = (f"--{hranica}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\n"
             "Content-Type: application/json\r\n\r\n").encode() + \
-        json.dumps({"username": "Skrbloot", "content": text}).encode() + \
-        (f"\r\n--{hranica}\r\nContent-Disposition: form-data; name=\"files[0]\"; "
-         f"filename=\"{os.path.basename(video)}\"\r\nContent-Type: video/mp4\r\n\r\n").encode() + \
-        open(video, "rb").read() + f"\r\n--{hranica}--\r\n".encode()
+        json.dumps({"username": "Skrbloot", "content": text}).encode()
+    for i, f in enumerate(subory):
+        typ = "video/mp4" if f.endswith(".mp4") else "image/png"
+        telo += (f"\r\n--{hranica}\r\nContent-Disposition: form-data; name=\"files[{i}]\"; "
+                 f"filename=\"{os.path.basename(f)}\"\r\nContent-Type: {typ}\r\n\r\n").encode() + open(f, "rb").read()
+    telo += f"\r\n--{hranica}--\r\n".encode()
     req = urllib.request.Request(hook, telo, {"Content-Type": f"multipart/form-data; boundary={hranica}",
                                               "User-Agent": "Mozilla/5.0 (Skrbloot bot)"})
     urllib.request.urlopen(req, timeout=120)
@@ -242,9 +246,19 @@ def main():
     print("Hotovo:", video, os.path.getsize(video) // 1024, "kB")
     hook = os.environ.get("DISCORD_WEBHOOK_VIDEO")
     if hook:
-        posli_discord(hook, video, "🎬 **Dnešné video je hotové!** Stiahni, pridaj trendovú hudbu a zverejni 18:00–20:00.\n"
+        posli_discord(hook, video, "🎬 **Dnešné video je hotové!** Stiahni, pridaj trendovú hudbu a zverejni 18:00-20:00.\n"
                       "Popis na skopírovanie:\n```\n" + text + "\n```")
         print("Poslané na Discord.")
+    # obrázky do Instagram Stories
+    try:
+        import stories
+        obrazky = stories.vyrob()
+        if hook and obrazky:
+            posli_discord(hook, obrazky, "📸 **Dnešné Stories na Instagram** - ulož si obrázky a pridaj ich do Stories "
+                          "(pridaj nálepku s odkazom na skrbloot.sk).")
+            print("Stories poslané na Discord.")
+    except Exception as e:
+        print("Stories sa nepodarili:", e)
 
 
 if __name__ == "__main__":
