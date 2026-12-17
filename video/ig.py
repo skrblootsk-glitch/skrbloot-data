@@ -44,7 +44,9 @@ def api(cesta, data):
 def assety():
     """Súbory v Release 'video': meno -> (priama URL, dátum nahratia)."""
     req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/tags/video",
-                                 headers={"User-Agent": "skrbloot", "Accept": "application/vnd.github+json"})
+                                 headers={"User-Agent": "skrbloot", "Accept": "application/vnd.github+json",
+                                          **({"Authorization": "Bearer " + os.environ["GH_TOKEN"]}
+                                             if os.environ.get("GH_TOKEN") else {})})
     with urllib.request.urlopen(req, timeout=30) as r:
         rel = json.loads(r.read().decode())
     return {a["name"]: (a["browser_download_url"], a["updated_at"][:10]) for a in rel.get("assets", [])}
