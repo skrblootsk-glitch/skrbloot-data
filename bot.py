@@ -38,6 +38,15 @@ def stiahni(url, pokusy=3):
     raise RuntimeError(f"Nepodarilo sa stiahnuť {url}")
 
 
+def web_url(t, appid):
+    """Adresa stránky hry na skrbloot.sk – musí sedieť so slug() vo functions/hra/[slug].js."""
+    import unicodedata
+    x = "".join(c for c in unicodedata.normalize("NFD", str(t)) if not "\u0300" <= c <= "\u036f").lower()
+    x = re.sub(r"[™®©]", "", x)
+    x = re.sub(r"[^a-z0-9]+", "-", x).strip("-")[:60].rstrip("-")
+    return f"https://skrbloot.sk/hra/{x}-{appid}"
+
+
 def cena(txt):
     """'59,99€' alebo '59.99€' -> 59.99"""
     t = re.sub(r"[^\d,.]", "", txt or "")
@@ -167,6 +176,7 @@ def main():
             "hist": historia[k][-60:],
             "img": f"https://cdn.akamai.steamstatic.com/steam/apps/{x['appid']}/header.jpg",
             "url": f"https://store.steampowered.com/app/{x['appid']}/",
+            "web": web_url(x["t"], x["appid"]),
         })
         deals.append(x)
 
@@ -239,12 +249,13 @@ def main():
         popis = (f"~~{d['o']:.2f} €~~ → **{d['n']:.2f} €**  ·  **−{d['d']} %**"
                  + ("\n🏆 Historické minimum!" if minimum else "")
                  + f"\n👍 {d['rev_pct']} % kladných z {d['rev_n']:,} recenzií".replace(",", " ")
-                 + ("\n🇨🇿 V češtine" if d["cz"] else ""))
+                 + ("\n🇨🇿 V češtine" if d["cz"] else "")
+                 + f"\n\n📈 [Graf ceny a stráženie]({d['web']})  ·  🛒 [Kúpiť na Steame]({d['url']})")
         payload = {
             "username": "Skrbloot",
             "avatar_url": AVATAR,
             "embeds": [{
-                "title": d["t"], "url": d["url"], "description": popis,
+                "title": d["t"], "url": d["web"], "description": popis,
                 "color": 0xFFC83D, "image": {"url": d["img"]},
                 "footer": {"text": "Steam · overil Skrbloot"},
             }],
