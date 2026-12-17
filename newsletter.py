@@ -52,8 +52,12 @@ def zostav(deals, obchod, free, dnes):
     if free:
         riadky.append('<tr><td style="font-family:Arial,sans-serif;font-size:20px;font-weight:bold;padding:18px 0 4px">🎁 Teraz zadarmo</td></tr>')
         for f in free:
-            do = datetime.date.fromisoformat(f["do"])
-            riadky.append(f'<tr><td style="font-family:Arial,sans-serif;padding:4px 0"><a href="{f["url"]}" style="color:#16140f;font-weight:bold">{html.escape(f["t"])}</a> na {html.escape(f["kde"])}, stihni do {do.day}. {do.month}.</td></tr>')
+            if f.get("do"):
+                do = datetime.date.fromisoformat(f["do"])
+                kedy = f"stihni do {do.day}. {do.month}."
+            else:
+                kedy = "kým akcia trvá"
+            riadky.append(f'<tr><td style="font-family:Arial,sans-serif;padding:4px 0"><a href="{f["url"]}" style="color:#16140f;font-weight:bold">{html.escape(f["t"])}</a> na {html.escape(f["kde"])}, {kedy}</td></tr>')
     riadky.append('<tr><td style="font-family:Arial,sans-serif;font-size:20px;font-weight:bold;padding:18px 0 4px">🔥 Najväčšie zľavy na Steame</td></tr>')
     for g in steam:
         pozn = f"PC · Steam · −{g['d']} %" + (" · v češtine" if g.get("cz") else "")
