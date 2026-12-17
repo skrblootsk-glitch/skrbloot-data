@@ -108,7 +108,8 @@ def main():
     # 1) Reel
     if stav.get("reel") != kedy:
         pid = zverejni({"media_type": "REELS", "video_url": priama(url), "caption": popis,
-                        "share_to_feed": "true"})
+                        "share_to_feed": "true",
+                        "thumb_offset": "1500"})   # obal = titulná obrazovka (1,5 s), nie žltý prvý snímok
         if pid:
             stav["reel"] = kedy
             print("Instagram: Reel zverejnený", pid)
