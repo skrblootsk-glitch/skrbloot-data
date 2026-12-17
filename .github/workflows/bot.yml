@@ -22,6 +22,7 @@ jobs:
           DISCORD_WEBHOOK_FREE: ${{ secrets.DISCORD_WEBHOOK_FREE }}
           DISCORD_WEBHOOK_NEWS: ${{ secrets.DISCORD_WEBHOOK_NEWS }}
           DISCORD_WEBHOOK_SHOP: ${{ secrets.DISCORD_WEBHOOK_SHOP }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       - name: Uložiť úlovky
         run: |
