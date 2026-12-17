@@ -7,7 +7,7 @@ import json, os, html, datetime, urllib.request
 
 API = "https://api.brevo.com/v3"
 ZOZNAM = int(os.environ.get("BREVO_LIST_ID", "3"))
-ODOSIELATEL = {"name": "Skrbloot", "email": os.environ.get("BREVO_SENDER", "skrbloot.sk@gmail.com")}
+ODOSIELATEL = {"name": "Skrbloot", "email": os.environ.get("BREVO_SENDER", "novinky@skrbloot.sk")}
 NUDA = ("podložk", "kľúčenk", "náhodn", "booster", "chinese", "japanese", "hrnček", "tričko")
 
 
@@ -93,7 +93,7 @@ def posli_tyzdenny(deals, obchod, free, dnes):
     predmet = (f"🔥 {hlavna['t']} za {eur(hlavna['n'])} a ďalšie úlovky týždňa" if hlavna
                else "Úlovky týždňa od Skrbloota")
     kamp = volaj("/emailCampaigns", {
-        "name": f"Úlovky týždňa {dnes.isoformat()}", "subject": predmet[:150], "sender": ODOSIELATEL,
+        "name": f"Úlovky týždňa {dnes.isoformat()}", "subject": predmet[:150], "sender": ODOSIELATEL, "replyTo": "skrbloot.sk@gmail.com",
         "htmlContent": zostav(deals, obchod, free, dnes), "recipients": {"listIds": [ZOZNAM]},
         "inlineImageActivation": False,
     })
