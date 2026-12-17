@@ -64,7 +64,7 @@ def cena(txt):
 
 def steam_hladaj(extra=""):
     """Vráti zoznam položiek z vyhľadávania Steamu (zľavnené hry)."""
-    vysledky = []
+    vysledky, videne = [], set()
     for strana in range(PRAVIDLA["max_strany"]):
         url = ("https://store.steampowered.com/search/results/?query&specials=1&cc=sk&l=english"
                f"&category1=998&count=100&start={strana * 100}&infinite=1&json=1{extra}")
@@ -76,6 +76,8 @@ def steam_hladaj(extra=""):
             if not m:
                 continue
             appid = int(m.group(1))
+            if appid in videne:  # počas výpredaja sa stránky posúvajú, hra môže prísť dvakrát
+                continue
             nazov = re.search(r'<span class="title">(.*?)</span>', r, re.S)
             pct = re.search(r'class="discount_pct"[^>]*>\s*-?(\d+)%', r)
             orig = re.search(r'class="discount_original_price"[^>]*>(.*?)</div>', r, re.S)
@@ -83,6 +85,7 @@ def steam_hladaj(extra=""):
             rec = re.search(r'data-tooltip-html="[^"]*?(\d+)% of the ([\d,\.]+) user reviews', r)
             if not (nazov and pct and orig and fin):
                 continue
+            videne.add(appid)
             vysledky.append({
                 "appid": appid,
                 "t": html.unescape(nazov.group(1)).strip(),
