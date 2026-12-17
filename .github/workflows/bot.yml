@@ -31,3 +31,7 @@ jobs:
           git add data
           git diff --cached --quiet || git commit -m "Nové úlovky $(date -u +'%Y-%m-%d %H:%M')"
           git push
+      - name: Upozornenia v prehliadači
+        run: |
+          sleep 20
+          curl -fsS -X POST https://skrbloot.sk/api/push/kontrola || true
