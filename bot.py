@@ -410,6 +410,15 @@ def main():
         elif not hook_news:
             print("[Oznam – len výpis]", nazov)
 
+    # Facebook stránka Skrbloot.sk -> hra dňa / TOP 5 a hry zadarmo
+    if os.environ.get("FB_PAGE_TOKEN"):
+        try:
+            import fb
+            fb.spusti(deals, free, poslane, DNES, TERAZ,
+                      rucne=os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch")
+        except Exception as e:
+            print("  ! Facebook:", e)
+
     # staré záznamy (> 60 dní) zahodíme, nech súbor nerastie
     poslane = {k: v for k, v in poslane.items()
                if (datetime.date.fromisoformat(DNES) - datetime.date.fromisoformat(v[0])).days < 60}
