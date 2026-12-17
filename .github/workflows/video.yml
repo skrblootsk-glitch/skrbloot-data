@@ -32,4 +32,5 @@ jobs:
         run: |
           cp out/skrbloot_*.mp4 out/skrbloot_dnes.mp4
           gh release view video >/dev/null 2>&1 || gh release create video --title "Denné video" --notes "Najnovšie video pre TikTok. Súbor skrbloot_dnes.mp4 sa každý deň prepíše."
-          gh release upload video out/skrbloot_dnes.mp4 out/popis.txt --clobber
+          for f in out/story_*.png; do [ -f "$f" ] && ffmpeg -loglevel error -y -i "$f" -q:v 2 "${f%.png}.jpg"; done
+          gh release upload video out/skrbloot_dnes.mp4 out/popis.txt $(ls out/story_*.jpg 2>/dev/null) --clobber
