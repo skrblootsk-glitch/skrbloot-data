@@ -25,7 +25,8 @@ jobs:
         env:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
-        run: python video/ig.py
+          GH_TOKEN: ${{ github.token }}
+        run: python -u video/ig.py
       - name: Uložiť, čo už vyšlo
         run: |
           git config user.name "skrbloot-bot"
