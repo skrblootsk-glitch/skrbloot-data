@@ -27,8 +27,9 @@ HERNE_SLOVA = re.compile(r"gaming|hern[éáýí]|gamer|razer|hyperx|steelseries|
                          r"playstation|dualsense|xbox|nintendo|pulse", re.I)
 MERCH = {"Funko POP!", "Figúrky", "LEGO", "Pokémon karty", "Plyšové hračky",
          "Hrnčeky", "Tričká", "Kľúčenky", "MTG karty", "One Piece karty", "Yu-Gi-Oh! karty"}
+KREDITY = {"Digitálne kredity"}   # PSN a Roblox karty, Xbox Game Pass
 NA_SKLADE = re.compile(r"^(Na sklade|Skladom|K dodání ihned)", re.I)
-LIMIT = {"h": 60, "a": 200, "m": 150}   # koľko položiek bez zľavy ukážeme (na platformu pri hrách)
+LIMIT = {"h": 60, "a": 200, "m": 150, "s": 60}   # koľko položiek bez zľavy ukážeme (na platformu pri hrách)
 
 
 def platforma(nazov):
@@ -68,6 +69,9 @@ def zarad(x):
         return ("a", platforma(x["t"]), "b")
     if k in MERCH:
         return ("m", "Merch", "b")
+    if k in KREDITY:
+        n = x["t"].lower()
+        return ("s", "Xbox" if "xbox" in n else "PS5" if "playstation" in n else "PC", "k")
     return None
 
 
