@@ -145,6 +145,60 @@ def spracuj_kredit(it):
     return None
 
 
+# ---------- hry na konzoly (kľúče na Xbox, PlayStation, Switch) ----------
+def _konzola(nazov, plat):
+    t = (nazov + " " + plat).lower()
+    if "xbox" in t:
+        return "Xbox"
+    if "ps5" in t or "playstation 5" in t:
+        return "PS5"
+    if "ps4" in t or "playstation 4" in t:
+        return "PS4"
+    if "switch" in t or "nintendo" in t:
+        return "Switch"
+    return None
+
+
+def spracuj_konzolu(it):
+    """Kľúč na konzolovú hru (EU / bez regiónu, funguje v SK aj CZ) alebo None."""
+    if "<g:product_type>GAME</g:product_type>" not in it:
+        return None
+    plat = tag(it, "g:platform")
+    if not re.search(r"xbox|playstation|nintendo|switch", plat, re.I):
+        return None
+    nazov = tag(it, "title")
+    if ZLE.search(nazov) or not region_ok(tag(it, "g:region"), tag(it, "g:country_limitations")):
+        return None
+    if tag(it, "g:availability") != "in stock":
+        return None
+    p = _konzola(nazov, plat)
+    if not p:
+        return None
+    try:
+        mc = int(tag(it, "g:metacritic_score") or 0)
+        ks = int(tag(it, "g:quantity") or 0)
+    except ValueError:
+        mc, ks = 0, 0
+    if mc < 70 and ks < 50:          # neznáme hry bez hodnotenia a s pár kusmi vynecháme
+        return None
+    cena, cesta = None, ""
+    for pd in re.findall(r"<price_details>(.*?)</price_details>", it, re.S):
+        if tag(pd, "currency") != "EUR" or tag(pd, "country") != "DE":
+            continue
+        try:
+            spolu = float(tag(pd, "price")) + float(tag(pd, "shipping") or 0)
+        except ValueError:
+            continue
+        m = re.search(r"kinguin\.net/category/([^?\]]+)", pd)
+        if m and (cena is None or spolu < cena):
+            cena, cesta = spolu, m.group(1)
+    if not cena or cena < 3:
+        return None
+    zaklad = re.sub(r"\s+(EU|EN|Global|European Union).*$", "", nazov, flags=re.I).strip().lower()
+    return {"kluc": (p, zaklad), "t": nazov, "p": p, "n": round(cena, 2), "cesta": cesta,
+            "img": tag(it, "g:image_link"), "id": tag(it, "g:id"), "skore": mc + min(ks, 200) / 10}
+
+
 def sledovane():
     """Appid hier, ktoré Skrbloot pozná (história + aktuálne zľavy)."""
     ids = set()
@@ -166,6 +220,7 @@ def main():
                             stdout=subprocess.PIPE)
     vysledok, buf, n = {}, "", 0
     kredity = {}
+    konzoly = {}
     while True:
         kus = proc.stdout.read(1 << 20)
         if not kus:
@@ -175,6 +230,9 @@ def main():
         buf = casti.pop()
         for it in casti:
             n += 1
+            ko = spracuj_konzolu(it)
+            if ko and (ko["kluc"] not in konzoly or ko["n"] < konzoly[ko["kluc"]]["n"]):
+                konzoly[ko["kluc"]] = ko
             k = spracuj_kredit(it)
             if k and (k["kluc"] not in kredity or k["n"] < kredity[k["kluc"]]["n"]):
                 kredity[k["kluc"]] = k
@@ -198,6 +256,13 @@ def main():
                "o": k["o"], "n": k["n"], "d": k["d"], "min": k["n"], "hist": [[dnes, k["n"]]], "img": k["img"],
                "url": f"https://www.kinguin.net/category/{k['cesta']}?r=x8mammnuu0q1j&data1=web-kredity"}
               for k in sorted(kredity.values(), key=lambda k: (k["p"], k["kluc"][0], k["n"]))]
+    # konzolové kľúče: z každej konzoly 40 najlepšie hodnotených / najpredávanejších
+    for p in ("Xbox", "PS5", "PS4", "Switch"):
+        najlepsie = sorted((k for k in konzoly.values() if k["p"] == p), key=lambda k: -k["skore"])[:40]
+        obchod += [{"sid": "kg" + k["id"], "t": k["t"], "p": p, "f": "k", "cat": "h", "s": "Kinguin",
+                    "o": k["n"], "n": k["n"], "d": 0, "min": k["n"], "hist": [[dnes, k["n"]]], "img": k["img"],
+                    "url": f"https://www.kinguin.net/category/{k['cesta']}?r=x8mammnuu0q1j&data1=web-konzola"}
+                   for k in najlepsie]
     print(f"Položiek vo feede: {n}, hier s cenou: {len(vysledok)}, kreditov a predplatného: {len(obchod)}")
     json.dump({"aktualizovane": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="minutes"),
                "hry": vysledok, "obchod": obchod}, open(VYSTUP, "w"), ensure_ascii=False, separators=(",", ":"))
