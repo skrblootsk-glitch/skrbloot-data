@@ -34,7 +34,7 @@ HERNE = re.compile(r"gaming|hern[éáýíi]|herní|gamer|razer|hyperx|steelserie
                    r"white shark|sharkoon|marvo|asus tuf|msi|playstation|dualsense|xbox|nintendo", re.I)
 ZLE = re.compile(r"\b(kryt|puzdro|pouzdro|obal|fólia|folie|sklo|kábel|kabel|adaptér|adaptér|"
                  r"náhradn|polštářek|vankúš|nálepk|samolep)", re.I)
-MAX_NA_SKUPINU = 40
+MAX_NA_SKUPINU = 20
 
 
 def platforma(nazov, cat):
@@ -126,6 +126,9 @@ def spracuj(dnes):
             pred = [c for d, c in h[:-1] if d >= od30]
             ref = max(pred) if pred else n
             d = round((ref - n) / ref * 100) if ref > n else 0
+            # Xupe býva drahší ako iné obchody - na web ide produkt, len keď reálne zlacnel aspoň o 10 %
+            if d < 10:
+                continue
             vsetky.append({
                 "sid": "xu" + loc + x["id"][:13], "t": x["t"], "p": x["p"], "f": "b", "cat": x["cat"],
                 "s": obchod, "loc": loc, "o": ref if d >= 5 else n, "n": n, "d": d if d >= 5 else 0,
