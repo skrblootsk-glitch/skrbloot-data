@@ -322,6 +322,11 @@ def main():
                 "footer": {"text": "Steam · overil Skrbloot"},
             }],
         }
+        try:
+            import discord_extra
+            payload = discord_extra.ping_mega(payload, d, poslane, DNES)
+        except Exception as e:
+            print("  ! Mega ping:", e)
         if hook and stare:   # pri úplne prvom spustení Discord nespamujeme
             req = urllib.request.Request(hook, json.dumps(payload).encode(),
                                          {"Content-Type": "application/json", **UA})
@@ -426,6 +431,11 @@ def main():
             "color": 0x4CC27A,
             "footer": {"text": "skrbloot.sk · hry zadarmo"},
         }]}
+        try:
+            import discord_extra
+            payload = discord_extra.ping_zadarmo(payload)
+        except Exception as e:
+            print("  ! Ping zadarmo:", e)
         if posli(hook_free, payload):
             poslane[kluc] = [DNES, 0]
         elif not hook_free:
@@ -469,6 +479,13 @@ def main():
             poslane[kluc] = [DNES, 0]
         elif not hook_news:
             print("[Oznam – len výpis]", nazov)
+
+    # Discord extra: Hádaj cenu (#pokec) a Týždeň v skratke (#novinky)
+    try:
+        import discord_extra
+        discord_extra.spusti(deals, poslane, TERAZ)
+    except Exception as e:
+        print("  ! Discord extra:", e)
 
     # Facebook stránka Skrbloot.sk -> hra dňa / TOP 5 a hry zadarmo
     if os.environ.get("FB_PAGE_TOKEN"):
