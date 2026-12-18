@@ -68,6 +68,83 @@ def spracuj_polozku(it):
     return sid, round(najlepsia, 2), cesta, nazov, typ
 
 
+# ---------- kredity a predplatné (kategória "Predplatné a kredity" na webe) ----------
+SLUZBY = [  # (regex v názve, platforma na webe, krátky názov služby)
+    (r"game pass ultimate", "Xbox", "Xbox Game Pass Ultimate"),
+    (r"game pass premium", "Xbox", "Xbox Game Pass Premium"),
+    (r"game pass essential", "Xbox", "Xbox Game Pass Essential"),
+    (r"game pass for pc|pc game pass", "PC", "PC Game Pass"),
+    (r"\bea play\b", "Xbox", "EA Play"),
+    (r"nintendo switch online.*family", "Switch", "Nintendo Switch Online Family"),
+    (r"nintendo switch online", "Switch", "Nintendo Switch Online"),
+    (r"playstation plus (essential|extra|premium)|ps plus (essential|extra|premium)", "PS5", "PlayStation Plus"),
+    (r"ubisoft\+|ubisoft plus", "PC", "Ubisoft+"),
+]
+KARTY = [  # darčekové karty: berieme len lacnejšie ako ich hodnota
+    (r"steam wallet", "PC"), (r"xbox live|xbox gift|xbox \S*card", "Xbox"),
+    (r"playstation network|\bpsn\b", "PS5"), (r"nintendo eshop", "Switch"),
+    (r"roblox", "PC"), (r"spotify", "PC"), (r"netflix", "PC"),
+]
+ZLE_OBCHOD = re.compile(r"\b(trial|account|7 days|14 days|only for new)\b", re.I)
+
+
+def _eu(nazov, reg, obmedzenia):
+    zakazane = set(obmedzenia.replace(" ", "").split(",")) if obmedzenia else set()
+    if "SK" in zakazane or "CZ" in zakazane:
+        return False
+    return ("EUROPE" in reg.upper() or "REGION FREE" in reg.upper()
+            or re.search(r"\bEU\b|\bSK\b|\bCZ\b|Slovakia|Czech", nazov) is not None)
+
+
+def spracuj_kredit(it):
+    """Vráti produkt pre obchod (kredity/predplatné) alebo None."""
+    if "<g:product_type>PREPAID</g:product_type>" not in it:
+        return None
+    nazov = tag(it, "title")
+    if ZLE_OBCHOD.search(nazov) or not _eu(nazov, tag(it, "g:region"), tag(it, "g:country_limitations")):
+        return None
+    if tag(it, "g:availability") != "in stock":
+        return None
+    cena, cesta = None, ""
+    for pd in re.findall(r"<price_details>(.*?)</price_details>", it, re.S):
+        if tag(pd, "currency") != "EUR" or tag(pd, "country") != "DE":
+            continue
+        try:
+            spolu = float(tag(pd, "price")) + float(tag(pd, "shipping") or 0)
+        except ValueError:
+            continue
+        m = re.search(r"kinguin\.net/category/([^?\]]+)", pd)
+        if m and (cena is None or spolu < cena):
+            cena, cesta = spolu, m.group(1)
+    if not cena:
+        return None
+    cena = round(cena, 2)
+    for vzor, plat, sluzba in SLUZBY:
+        if re.search(vzor, nazov, re.I):
+            m = re.search(r"(\d+)\s*(month|months|mesiac)", nazov, re.I)
+            r_ = re.search(r"(\d+)\s*(year|years)", nazov, re.I)
+            mesiace = int(m.group(1)) if m else (12 * int(r_.group(1)) if r_ else 0)
+            if not mesiace:
+                d_ = re.search(r"(\d+)\s*days", nazov, re.I)
+                mesiace = round(int(d_.group(1)) / 30) if d_ else 0
+            if not mesiace:
+                return None
+            return {"kluc": (sluzba, mesiace), "t": nazov, "p": plat, "o": cena, "n": cena, "d": 0,
+                    "cesta": cesta, "img": tag(it, "g:image_link"), "id": tag(it, "g:id")}
+    for vzor, plat in KARTY:
+        if re.search(vzor, nazov, re.I):
+            m = re.search(r"(?:€\s?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s?(?:EUR|€))", nazov, re.I)
+            if not m or re.search(r"USD|GBP|PLN|TRY|ARS|INR|BRL|HKD|TWD|VND|THB|IDR|MXN|AUD|CAD|QAR|CRC|CHF|NOK|SEK|DKK|HUF|RON|CZK", nazov):
+                return None
+            hodnota = float((m.group(1) or m.group(2)).replace(",", "."))
+            if cena >= hodnota:          # drahšie ako hodnota karty = nie je to výhodné
+                return None
+            return {"kluc": (vzor, hodnota), "t": nazov, "p": plat, "o": hodnota, "n": cena,
+                    "d": round((hodnota - cena) / hodnota * 100), "cesta": cesta,
+                    "img": tag(it, "g:image_link"), "id": tag(it, "g:id")}
+    return None
+
+
 def sledovane():
     """Appid hier, ktoré Skrbloot pozná (história + aktuálne zľavy)."""
     ids = set()
@@ -88,6 +165,7 @@ def main():
     proc = subprocess.Popen(["curl", "-sS", "--fail", "--compressed", "--max-time", "1500", URL],
                             stdout=subprocess.PIPE)
     vysledok, buf, n = {}, "", 0
+    kredity = {}
     while True:
         kus = proc.stdout.read(1 << 20)
         if not kus:
@@ -97,6 +175,9 @@ def main():
         buf = casti.pop()
         for it in casti:
             n += 1
+            k = spracuj_kredit(it)
+            if k and (k["kluc"] not in kredity or k["n"] < kredity[k["kluc"]]["n"]):
+                kredity[k["kluc"]] = k
             r = spracuj_polozku(it)
             if not r or r[0] not in chcem:
                 continue
@@ -105,9 +186,14 @@ def main():
                 vysledok[sid] = [cena, cesta, nazov[:90], typ]
     if proc.wait() != 0 or n < 10000:
         sys.exit(f"Feed sa nepodarilo stiahnuť celý (položiek {n}) - kinguin.json nemením.")
-    print(f"Položiek vo feede: {n}, hier s cenou: {len(vysledok)}")
+    dnes = datetime.date.today().isoformat()
+    obchod = [{"sid": "kg" + k["id"], "t": k["t"], "p": k["p"], "f": "k", "cat": "s", "s": "Kinguin",
+               "o": k["o"], "n": k["n"], "d": k["d"], "min": k["n"], "hist": [[dnes, k["n"]]], "img": k["img"],
+               "url": f"https://www.kinguin.net/category/{k['cesta']}?r=x8mammnuu0q1j&data1=web-kredity"}
+              for k in sorted(kredity.values(), key=lambda k: (k["p"], k["kluc"][0], k["n"]))]
+    print(f"Položiek vo feede: {n}, hier s cenou: {len(vysledok)}, kreditov a predplatného: {len(obchod)}")
     json.dump({"aktualizovane": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="minutes"),
-               "hry": vysledok}, open(VYSTUP, "w"), ensure_ascii=False, separators=(",", ":"))
+               "hry": vysledok, "obchod": obchod}, open(VYSTUP, "w"), ensure_ascii=False, separators=(",", ":"))
 
 
 if __name__ == "__main__":
