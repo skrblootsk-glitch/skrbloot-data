@@ -150,21 +150,34 @@ const mascot=(x,y,w,rot=0)=>`<svg class="abs" style="left:${x}px;top:${y}px;widt
 const header=label=>`<div class="abs" style="left:60px;top:90px;right:60px;display:flex;align-items:center;gap:18px"><svg style="width:84px;height:97px"><use href="#sk"/></svg><div class="ab" style="font-size:52px;color:#fff">Skrb<span style="color:#e3261b">loot</span></div><div style="margin-left:auto;font-weight:800;font-size:34px;color:#16140f;background:#ffd400;padding:10px 22px;border-radius:999px">${label}</div></div>`;
 const fit=t=>t.length>34?44:t.length>26?54:t.length>18?64:72;
 function deal(t,i){const g=V.items[i];let h=`<div class="abs" style="inset:0;background:#16140f"></div>`+header(`${esc(V.word)} ${i+1}/${V.items.length}`);
- const bx=back(p(t,0,.5));const u=encodeURI(g.img).replace(/'/g,"%27");const img=g.wide?`#000 url('${u}') center/cover`:`#fff url('${u}') center/contain no-repeat`;
- h+=`<div class="abs" style="left:60px;top:250px;width:960px;height:${g.wide?449:560}px;border-radius:18px;background:${img};box-shadow:16px 16px 0 #000;border:5px solid #f3ecd2;transform:scale(${bx}) rotate(${(1-bx)*-8}deg)"><div style="position:absolute;left:0;top:0;background:#16140f;color:#ffd400;font:800 34px DM;padding:8px 18px;border-bottom-right-radius:14px">${esc(g.lab)}</div></div>`;
- const top=g.wide?770:880,ty=ease(p(t,.35,.4));
+ const bx=.86+.14*back(p(t,0,.22));const u=encodeURI(g.img).replace(/'/g,"%27");const img=g.wide?`#000 url('${u}') center/cover`:`#fff url('${u}') center/contain no-repeat`;
+ h+=`<div class="abs" style="left:60px;top:250px;width:960px;height:${g.wide?449:560}px;border-radius:18px;background:${img};box-shadow:16px 16px 0 #000;border:5px solid #f3ecd2;transform:scale(${bx}) rotate(${(1-bx)*-20}deg)"><div style="position:absolute;left:0;top:0;background:#16140f;color:#ffd400;font:800 34px DM;padding:8px 18px;border-bottom-right-radius:14px">${esc(g.lab)}</div></div>`;
+ const top=g.wide?770:880,ty=ease(p(t,.05,.25));
  h+=`<div class="abs ab" style="left:50px;right:50px;top:${top+(1-ty)*40}px;opacity:${ty};color:#f3ecd2;font-size:${fit(g.t)}px;line-height:1.05;text-align:center">${esc(g.t)}</div>`;
  const py=top+(g.t.length>26?170:150);
- if(g.o){const op=ease(p(t,.8,.3)),sk=p(t,.9,.35);h+=`<div class="abs" style="left:0;right:0;top:${py}px;text-align:center;opacity:${op}"><span class="ab" style="position:relative;font-size:84px;color:#a79f84">${g.o}<span style="position:absolute;left:-6px;top:52%;height:10px;width:${sk*104}%;background:#e3261b;border-radius:6px"></span></span></div>`}
- const np=back(p(t,1.2,.45));h+=`<div class="abs ab" style="left:0;right:0;top:${py+(g.o?100:20)}px;text-align:center;font-size:${g.n.length>8?170:200}px;color:#ffd400;transform:scale(${np});opacity:${cl(np)}">${g.n}</div>`;
- if(g.d){const sp=back(p(t,1.55,.4));h+=`<div class="abs ab" style="left:700px;top:190px;background:#e3261b;color:#fff;font-size:96px;white-space:nowrap;padding:12px 30px;border-radius:12px;border:6px solid #16140f;transform:rotate(${12-(1-sp)*30}deg) scale(${sp});opacity:${cl(sp)}">${g.d}</div>`}
- if(g.tag){const tg=ease(p(t,1.8,.3));h+=`<div class="abs" style="left:0;right:0;top:${py+(g.o?370:290)}px;text-align:center;opacity:${tg}"><span style="font:800 40px DM;color:#4cc27a;border:4px solid #4cc27a;border-radius:12px;padding:8px 22px">${esc(g.tag)}</span></div>`}
- const nt=back(p(t,2.0,.45));h+=`<div class="abs" style="left:150px;right:60px;top:1530px;transform:rotate(${-3+(1-nt)*8}deg) scale(${nt});opacity:${cl(nt)};transform-origin:left center"><div style="background:#ffd400;color:#16140f;font:700 54px/1.15 HN;padding:24px 30px;box-shadow:8px 8px 0 rgba(0,0,0,.4)">${esc(g.note)}</div></div>`;
- if(nt>0)h+=mascot(10,1490+(1-cl(nt))*200,150,-8);h+=coins(t,1.2,540,py+200);return h}
-function hook(t){let h=`<div class="abs" style="inset:0;background:#ffd400"></div>`;const a=back(p(t,.1,.45)),b=back(p(t,.9,.45)),m=back(p(t,.3,.6));
- h+=`<div class="abs ab" style="left:70px;right:70px;top:300px;font-size:${V.title.length>16?120:150}px;line-height:1;color:#16140f;transform:scale(${a});opacity:${cl(a)};transform-origin:left">${esc(V.title)}</div>`;
- h+=`<div class="abs ab" style="left:70px;top:${V.title.length>12?720:560}px;font-size:80px;line-height:1.05;color:#fff;background:#e3261b;padding:20px 30px;transform:rotate(-2deg) scale(${b});opacity:${cl(b)};transform-origin:left;white-space:nowrap">${esc(V.sub)}</div>`;
- h+=mascot(260,1080+(1-cl(m))*700+Math.sin(t*5)*10,580,Math.sin(t*3)*3);return h}
+ if(g.o){const op=ease(p(t,.15,.2)),sk=p(t,.25,.25);h+=`<div class="abs" style="left:0;right:0;top:${py}px;text-align:center;opacity:${op}"><span class="ab" style="position:relative;font-size:84px;color:#a79f84">${g.o}<span style="position:absolute;left:-6px;top:52%;height:10px;width:${sk*104}%;background:#e3261b;border-radius:6px"></span></span></div>`}
+ const np=back(p(t,.35,.35));h+=`<div class="abs ab" style="left:0;right:0;top:${py+(g.o?100:20)}px;text-align:center;font-size:${g.n.length>8?170:200}px;color:#ffd400;transform:scale(${np});opacity:${cl(np)}">${g.n}</div>`;
+ if(g.d){const sp=back(p(t,.55,.3));h+=`<div class="abs ab" style="left:700px;top:190px;background:#e3261b;color:#fff;font-size:96px;white-space:nowrap;padding:12px 30px;border-radius:12px;border:6px solid #16140f;transform:rotate(${12-(1-sp)*30}deg) scale(${sp});opacity:${cl(sp)}">${g.d}</div>`}
+ if(g.tag){const tg=ease(p(t,.75,.25));h+=`<div class="abs" style="left:0;right:0;top:${py+(g.o?370:290)}px;text-align:center;opacity:${tg}"><span style="font:800 40px DM;color:#4cc27a;border:4px solid #4cc27a;border-radius:12px;padding:8px 22px">${esc(g.tag)}</span></div>`}
+ const nt=back(p(t,.9,.35));h+=`<div class="abs" style="left:150px;right:60px;top:1530px;transform:rotate(${-3+(1-nt)*8}deg) scale(${nt});opacity:${cl(nt)};transform-origin:left center"><div style="background:#ffd400;color:#16140f;font:700 54px/1.15 HN;padding:24px 30px;box-shadow:8px 8px 0 rgba(0,0,0,.4)">${esc(g.note)}</div></div>`;
+ if(nt>0)h+=mascot(10,1490+(1-cl(nt))*200,150,-8);h+=coins(t,.35,540,py+200);return h}
+function hook(t){const g=V.items[V.items.length-1];const u=encodeURI(g.img).replace(/'/g,"%27");
+ let h=`<div class="abs" style="inset:0;background:#16140f"></div>`;
+ h+=`<div class="abs" style="left:0;top:0;width:1080px;height:980px;overflow:hidden"><div style="position:absolute;inset:-60px;background:#000 url('${u}') center/cover;filter:blur(36px) brightness(.55)"></div><div style="position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(transparent,#16140f)"></div></div>`;
+ const z=1+t*.035,W=g.wide?1000:700,H=g.wide?467:700,L=(1080-W)/2,T=210;
+ const img=g.wide?`#000 url('${u}') center/cover`:`#fff url('${u}') center/contain no-repeat`;
+ h+=`<div class="abs" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px;border-radius:18px;background:${img};border:5px solid #f3ecd2;box-shadow:14px 14px 0 #000;transform:scale(${z}) rotate(-1deg)"></div>`;
+ h+=`<div class="abs ab" style="left:40px;top:70px;background:#ffd400;color:#16140f;font-size:50px;padding:12px 28px;border-radius:14px;border:5px solid #16140f;transform:rotate(-2deg)">${esc(V.title)}</div>`;
+ if(g.d){h+=`<div class="abs ab" style="right:24px;top:${T-60}px;background:#e3261b;color:#fff;font-size:116px;white-space:nowrap;padding:12px 32px;border-radius:14px;border:7px solid #16140f;transform:rotate(${10+Math.sin(t*7)*3}deg) scale(${1+.04*Math.sin(t*9)})">${g.d}</div>`}
+ const top=T+H+60;
+ h+=`<div class="abs ab" style="left:50px;right:50px;top:${top}px;color:#f3ecd2;font-size:${fit(g.t)}px;line-height:1.05;text-align:center">${esc(g.t)}</div>`;
+ const py=top+(g.t.length>26?160:120);
+ if(g.o){h+=`<div class="abs" style="left:0;right:0;top:${py}px;text-align:center"><span class="ab" style="position:relative;font-size:96px;color:#a79f84">${g.o}<span style="position:absolute;left:-6px;top:52%;height:12px;width:104%;background:#e3261b;border-radius:6px"></span></span></div>`}
+ h+=`<div class="abs ab" style="left:0;right:0;top:${py+(g.o?105:10)}px;text-align:center;font-size:${g.n.length>8?190:230}px;color:#ffd400;transform:scale(${1+.05*Math.sin(t*9)})">${g.n}</div>`;
+ if(g.tag){h+=`<div class="abs" style="left:0;right:0;top:${py+(g.o?400:300)}px;text-align:center"><span style="font:800 44px DM;color:#4cc27a;border:4px solid #4cc27a;border-radius:12px;padding:8px 24px">${esc(g.tag)}</span></div>`}
+ const n=V.items.length-1;
+ h+=`<div class="abs" style="left:230px;right:40px;top:1690px;text-align:center"><span style="font:800 52px DM;color:#16140f;background:#ffd400;padding:16px 34px;border-radius:999px;white-space:nowrap">+ ${n} ${n>=5?"ďalších":"ďalšie"} vo videu ↓</span></div>`;
+ h+=mascot(30,1600+Math.sin(t*5)*8,190,-8);return h}
 function cta(t){let h=`<div class="abs" style="inset:0;background:#ffd400"></div>`;const a=back(p(t,.1,.5)),b=back(p(t,.5,.5)),c=ease(p(t,1.1,.4));
  h+=mascot(290,230+Math.sin(t*5)*10,500,Math.sin(t*3)*4);
  h+=`<div class="abs ab" style="left:0;right:0;top:880px;text-align:center;font-size:80px;color:#16140f;transform:scale(${a});opacity:${cl(a)}">Ďalšie úlovky nájdeš na</div>`;
@@ -182,7 +195,7 @@ def render(V, cesta):
                .replace("__DATA__", json.dumps(V, ensure_ascii=False))
     stranka = os.path.join(KOREN, "_v.html")
     open(stranka, "w", encoding="utf-8").write(html)
-    sceny = [("hook", 2.6)] + [(str(i), 3.4) for i in range(len(V["items"]))] + [("cta", 3.4)]
+    sceny = [("hook", 2.2)] + [(str(i), 2.8) for i in range(len(V["items"]))] + [("cta", 2.6)]
     os.makedirs(OUT, exist_ok=True)
     casti = []
     with sync_playwright() as pw:
@@ -232,8 +245,22 @@ def posli_discord(hook, subory, text):
     urllib.request.urlopen(req, timeout=120)
 
 
+def _zlava(p):
+    try:
+        return int(p["d"].replace("−", "").replace("%", "").strip())
+    except (ValueError, KeyError, AttributeError):
+        return 0
+
+
+def zorad(polozky):
+    """Najväčšiu zľavu dá na koniec - ukáže ju úvod a video ňou aj skončí."""
+    naj = max(range(len(polozky)), key=lambda i: _zlava(polozky[i]))
+    return polozky[:naj] + polozky[naj + 1:] + [polozky[naj]]
+
+
 def main():
     nazov, sub, polozky, popis, tagy = format_dna()
+    polozky = zorad(polozky)
     V = {"title": nazov, "sub": sub, "items": polozky,
          "word": "Darček" if "Darček" in nazov else "Úlovok",
          "foot": f"Ceny k {DNES.day}. {DNES.month}. {DNES.year} · môžu sa zmeniť"}
