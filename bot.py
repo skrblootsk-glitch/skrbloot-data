@@ -239,6 +239,12 @@ def main():
     try:
         import smarty
         obchod = smarty.spracuj(DNES)
+        # Kinguin kredity a predplatné (kinguin.py ich vyberá z feedu)
+        try:
+            if os.path.exists("data/kinguin.json"):
+                obchod += json.load(open("data/kinguin.json")).get("obchod", [])
+        except Exception as e:
+            print("  ! Kinguin kredity:", e)
         json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "produkty": obchod},
                   open("data/shop.json", "w"), ensure_ascii=False, separators=(",", ":"))
     except Exception as e:
