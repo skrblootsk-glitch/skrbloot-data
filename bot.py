@@ -245,7 +245,14 @@ def main():
                 obchod += json.load(open("data/kinguin.json")).get("obchod", [])
         except Exception as e:
             print("  ! Kinguin kredity:", e)
-        json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "produkty": obchod},
+        # Xupe.sk / Xupe.cz (Dognet) - len na web, Discord a e-mail ostávajú pri Smarty a Kinguine
+        try:
+            import xupe
+            xu = xupe.spracuj(DNES)
+        except Exception as e:
+            print("  ! Xupe:", e)
+            xu = []
+        json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "produkty": obchod + xu},
                   open("data/shop.json", "w"), ensure_ascii=False, separators=(",", ":"))
     except Exception as e:
         print("  ! Smarty sa nepodaril:", e)
