@@ -1,0 +1,31 @@
+name: Skrbloot Kinguin ceny
+
+on:
+  schedule:
+    - cron: "47 2,8,14,20 * * *"   # 4x denne, medzi behmi bota
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: bot
+
+jobs:
+  kinguin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ceny kľúčov z Kinguin feedu
+        run: python -u kinguin.py
+      - name: Uložiť
+        run: |
+          git config user.name "Skrbloot bot"
+          git config user.email "skrbloot.sk@gmail.com"
+          git add data/kinguin.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Kinguin ceny $(date -u +'%Y-%m-%d %H:%M')"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
