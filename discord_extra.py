@@ -153,8 +153,11 @@ def ping_mega(payload, d, poslane, dnes):
 
 
 def spusti(deals, poslane, teraz):
+    # Hádaj cenu je pozastavená, kým nebude na serveri aspoň ~20 ľudí (anketa bez hlasov pôsobí mŕtvo).
+    # Zapnúť: v bot.yml pridať env HADAJ_CENU: "1"
     try:
-        hadaj_cenu(deals, poslane, teraz, os.environ.get("DISCORD_WEBHOOK_POKEC"))
+        if os.environ.get("HADAJ_CENU") == "1":
+            hadaj_cenu(deals, poslane, teraz, os.environ.get("DISCORD_WEBHOOK_POKEC"))
     except Exception as e:
         print("  ! Hádaj cenu:", e)
     try:
