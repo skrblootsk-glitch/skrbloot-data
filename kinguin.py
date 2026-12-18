@@ -5,14 +5,14 @@ Spúšťa .github/workflows/kinguin.yml každých 6 hodín. Feed má ~2 GB XML, 
 Pre každú hru (Steam appid) nechá najlacnejší kľúč, ktorý funguje na Slovensku
 aj v Česku. Cena je VRÁTANE najnižšieho servisného poplatku Kinguinu, aby
 sme ľuďom neukazovali cenu, ktorú pri pokladni nezaplatia.
-Výstup: {"aktualizovane": ..., "hry": {"appid": [cena_eur, "id/slug", "názov"]}}
+Výstup: {"aktualizovane": ..., "hry": {"appid": [cena_eur, "id/slug", "názov", "k" kľúč / "g" darček]}}
 """
 import json, os, re, subprocess, sys, datetime
 
 URL = "https://feeds.kinguin.net/xml/AFF_multicurrency_en_AED.xml"
 KOREN = os.path.dirname(os.path.abspath(__file__))
 VYSTUP = os.path.join(KOREN, "data", "kinguin.json")
-ZLE = re.compile(r"\b(gift|account|soundtrack|artbook|ost)\b", re.I)
+ZLE = re.compile(r"\b(account|soundtrack|artbook|ost)\b", re.I)
 
 
 def tag(it, t):
@@ -31,8 +31,10 @@ def region_ok(reg, obmedzenia):
 
 
 def spracuj_polozku(it):
-    """Vráti (appid, cena_eur, cesta, nazov) alebo None."""
-    if "<g:product_type>GAME</g:product_type>" not in it or "<g:platform>" not in it:
+    """Vráti (appid, cena_eur, cesta, nazov, typ) alebo None. typ: k = kľúč, g = darček na Steam."""
+    # GAME = kľúč alebo Steam Gift, ALTERGIFT = predajca hru pošle ako darček na tvoj Steam účet
+    if ("<g:product_type>GAME</g:product_type>" not in it
+            and "<g:product_type>ALTERGIFT</g:product_type>" not in it) or "<g:platform>" not in it:
         return None
     if tag(it, "g:platform") != "Steam":
         return None
@@ -62,7 +64,8 @@ def spracuj_polozku(it):
             najlepsia, cesta = spolu, m.group(1)
     if najlepsia is None or najlepsia <= 0:
         return None
-    return sid, round(najlepsia, 2), cesta, nazov
+    typ = "g" if tag(it, "g:product_type") == "ALTERGIFT" or re.search(r"\bgift\b", nazov, re.I) else "k"
+    return sid, round(najlepsia, 2), cesta, nazov, typ
 
 
 def sledovane():
@@ -97,9 +100,9 @@ def main():
             r = spracuj_polozku(it)
             if not r or r[0] not in chcem:
                 continue
-            sid, cena, cesta, nazov = r
+            sid, cena, cesta, nazov, typ = r
             if sid not in vysledok or cena < vysledok[sid][0]:
-                vysledok[sid] = [cena, cesta, nazov[:90]]
+                vysledok[sid] = [cena, cesta, nazov[:90], typ]
     if proc.wait() != 0 or n < 10000:
         sys.exit(f"Feed sa nepodarilo stiahnuť celý (položiek {n}) - kinguin.json nemením.")
     print(f"Položiek vo feede: {n}, hier s cenou: {len(vysledok)}")
