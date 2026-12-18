@@ -3,6 +3,7 @@ name: Skrbloot video
 on:
   schedule:
     - cron: "35 13 * * *"   # každý deň 14:35 nášho času (zimný čas)
+    - cron: "5 15 * * *"    # záloha 16:05, ak GitHub ranný beh vynechá (dvakrát sa video nerobí)
   workflow_dispatch:
 
 permissions:
@@ -14,19 +15,31 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Je už dnešné video hotové?
+        id: uz
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          d=$(gh release view video --json assets -q '.assets[] | select(.name=="skrbloot_dnes.mp4") | .createdAt' 2>/dev/null || true)
+          echo "Posledné video: $d"
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "${d:0:10}" = "$(date -u +%F)" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "Dnešné video už je, končím."; fi
       - uses: actions/setup-python@v5
+        if: steps.uz.outputs.skip != '1'
         with:
           python-version: "3.12"
       - name: Nástroje
+        if: steps.uz.outputs.skip != '1'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install -q playwright
           python -m playwright install --with-deps chromium
       - name: Video
+        if: steps.uz.outputs.skip != '1'
         env:
           DISCORD_WEBHOOK_VIDEO: ${{ secrets.DISCORD_WEBHOOK_VIDEO }}
         run: python video/video.py
       - name: Na stiahnutie (Releases)
+        if: steps.uz.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
