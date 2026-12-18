@@ -1,0 +1,20 @@
+name: Probe feed (docasne)
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Feed Cerny Rytir
+        run: |
+          curl -sSL --max-time 300 "https://app.dotidot.io/data_feed_exports/11065.xml?token=46f34b9c22744c88" -o f.xml
+          ls -la f.xml
+          head -c 4000 f.xml
+          echo
+          echo ===== KATEGORIE
+          grep -o "<CATEGORYTEXT>[^<]*" f.xml | sort | uniq -c | sort -rn | head -60
+          echo ===== POCET
+          grep -c "<SHOPITEM>" f.xml || true
+          echo ===== TAGY
+          grep -o "<[A-Z_]*>" f.xml | sort | uniq -c | sort -rn | head -40
