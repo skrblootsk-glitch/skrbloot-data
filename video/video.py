@@ -104,7 +104,7 @@ def format_dna():
         formaty.append(("5 hier pod 5 €", "Teraz na Steame!", [steam_polozka(g) for g in vyber(lacne, 5)],
                         "5 hier pod 5 € na Steame 🎮💸 Ktorú berieš? 👇", ["#steam", "#lacnehry", "#pcgaming"]))
     # 3) Darčeky zo Smarty (zarábajú)
-    dar = [v for v in SHOP if 15 <= v["n"] <= 90 and not any(s in v["t"].lower() for s in NUDA)]
+    dar = [v for v in SHOP if v.get("s", "Smarty.sk") == "Smarty.sk" and 15 <= v["n"] <= 90 and not any(s in v["t"].lower() for s in NUDA)]
     dar.sort(key=lambda v: (-v.get("d", 0), -any(z in v["t"].lower() for z in ZNAME), v["cat"]))
     mix, by, videne = [], {}, set()
     for v in dar:
