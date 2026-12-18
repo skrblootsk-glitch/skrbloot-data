@@ -252,6 +252,11 @@ def main():
         except Exception as e:
             print("  ! Xupe:", e)
             xu = []
+        try:   # ČernýRytíř.cz (eHUB) - doskové hry a karty, len pre skrbloot.cz
+            import cernyrytir
+            xu += cernyrytir.spracuj(DNES)
+        except Exception as e:
+            print("  ! ČernýRytíř:", e)
         json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "produkty": obchod + xu},
                   open("data/shop.json", "w"), ensure_ascii=False, separators=(",", ":"))
     except Exception as e:
