@@ -312,9 +312,27 @@ def main():
             dni = (datetime.date.fromisoformat(DNES) - datetime.date.fromisoformat(p[0])).days
             return dni < 14 and v["n"] >= p[1] - 0.01
         zlacnene = [v for v in obchod if v["d"] >= 10 and v["cat"] in ("h", "a") and not smarty_bola(v)]
-        for v in zlacnene[:4]:
-            if posli(hook_shop, shop_embed(v, "", 0xE3261B)):
-                poslane[f"smarty:{v['sid']}"] = [DNES, v["n"]]
+        # rovnaká hra na viac platforiem = jedna správa (nie PS5, PC a Xbox zvlášť)
+        PLAT = re.compile(r"\s*\((PS5|PS4|XSX|XONE|XBOX[^)]*|PC|SWITCH[^)]*|NSW[^)]*)\)\s*$", re.I)
+        MENO = {"XSX": "Xbox Series", "XONE": "Xbox One", "SWITCH": "Switch", "SWITCH 2": "Switch 2"}
+        skupiny = {}
+        for v in zlacnene:
+            skupiny.setdefault((v["cat"], PLAT.sub("", v["t"]).strip()), []).append(v)
+        for (cat, nazov), vs in list(skupiny.items())[:4]:
+            vs.sort(key=lambda v: v["n"])
+            emb = shop_embed(vs[0], "", 0xE3261B)
+            if len(vs) > 1:
+                def plat(v):
+                    m = PLAT.search(v["t"])
+                    k = m.group(1).upper() if m else v["p"]
+                    return MENO.get(k, k)
+                riadky = "\n".join(f"[{plat(v)}]({v['url']}): ~~{v['o']:.2f} €~~ → **{v['n']:.2f} €** · **−{v['d']} %**"
+                                   for v in vs)
+                emb["embeds"][0]["title"] = nazov
+                emb["embeds"][0]["description"] = f"{riadky}\nCena sa líši podľa platformy · skladom na Smarty.sk"
+            if posli(hook_shop, emb):
+                for v in vs:
+                    poslane[f"smarty:{v['sid']}"] = [DNES, v["n"]]
 
         # Darček dňa: raz denne podvečer (od 16:00 nášho času)
         if f"gift:{DNES}" not in poslane and TERAZ.hour >= 15:
