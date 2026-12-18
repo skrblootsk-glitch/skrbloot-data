@@ -297,6 +297,16 @@ def main():
               open("data/deals.json", "w"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "hry": free, "predplatne": predplatne},
               open("data/free.json", "w"), ensure_ascii=False, indent=1)
+    # archív hier zadarmo pre stránku /hry-zadarmo (posledných 60)
+    try:
+        fh = json.load(open("data/free_hist.json")) if os.path.exists("data/free_hist.json") else []
+        znamy = {(h["url"], h.get("do", "")) for h in fh}
+        for g in free:
+            if (g["url"], g.get("do", "")) not in znamy:
+                fh.insert(0, {"t": g["t"], "kde": g["kde"], "url": g["url"], "do": g.get("do", ""), "od": DNES})
+        json.dump(fh[:60], open("data/free_hist.json", "w"), ensure_ascii=False, indent=1)
+    except Exception as e:
+        print("  ! Archív zadarmo:", e)
     json.dump(historia, open("data/history.json", "w"), separators=(",", ":"))
     json.dump(od_kedy, open("data/seen.json", "w"), separators=(",", ":"))
 
