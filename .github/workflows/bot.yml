@@ -22,6 +22,9 @@ jobs:
           DISCORD_WEBHOOK_FREE: ${{ secrets.DISCORD_WEBHOOK_FREE }}
           DISCORD_WEBHOOK_NEWS: ${{ secrets.DISCORD_WEBHOOK_NEWS }}
           DISCORD_WEBHOOK_SHOP: ${{ secrets.DISCORD_WEBHOOK_SHOP }}
+          DISCORD_WEBHOOK_POKEC: ${{ secrets.DISCORD_WEBHOOK_POKEC }}
+          DISCORD_ROLA_ZADARMO: "1583512000116424855"
+          DISCORD_ROLA_MEGA: "1583512081045655599"
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       - name: Uložiť úlovky
