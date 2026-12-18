@@ -2,6 +2,7 @@ name: Skrbloot bot
 on:
   schedule:
     - cron: "17 */3 * * *"   # každé 3 hodiny
+    - cron: "47 15,17,19 * * *"   # záloha podvečer, aby FB príspevok dňa vyšiel aj keď GitHub beh vynechá
   workflow_dispatch: {}        # spustenie ručne tlačidlom "Run workflow"
 permissions:
   contents: write
@@ -32,8 +33,9 @@ jobs:
           git config user.name "Skrbloot bot"
           git config user.email "skrbloot.sk@gmail.com"
           git add data
-          git diff --cached --quiet || git commit -m "Nové úlovky $(date -u +'%Y-%m-%d %H:%M')"
-          git push
+          git diff --cached --quiet && exit 0
+          git commit -m "Nové úlovky $(date -u +'%Y-%m-%d %H:%M')"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
       - name: Upozornenia v prehliadači
         run: |
           sleep 20
