@@ -1,0 +1,22 @@
+name: Probe feed (docasne)
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Kategorie Cerny Rytir
+        run: |
+          curl -sSL --max-time 300 "https://app.dotidot.io/data_feed_exports/11065.xml?token=46f34b9c22744c88" -o f.xml
+          python3 - <<'EOF'
+          import xml.etree.ElementTree as ET, collections, re
+          c = collections.Counter(); u = collections.Counter(); ex = {}
+          for _, el in ET.iterparse("f.xml"):
+              if el.tag != "SHOPITEM": continue
+              k = (el.findtext("CATEGORYTEXT") or "").strip(); c[k] += 1
+              url = el.findtext("URL") or ""; u[url.split("/")[3] if url.count("/") > 3 else url] += 1
+              ex.setdefault(k, (el.findtext("PRODUCT") or "")[:60]); el.clear()
+          for k, n in c.most_common(80): print(n, "|", k, "|", ex[k])
+          print(u.most_common(10))
+          EOF
