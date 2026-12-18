@@ -251,7 +251,7 @@ def main():
             k = kg.get(str(d["appid"]))
             # nezmyselné ponuky (drahšie ako plná cena na Steame) neukazujeme
             if k and k[0] <= max(d["o"], d["n"]) * 1.3:
-                d["kg"] = [k[0], k[1]]
+                d["kg"] = [k[0], k[1], k[3] if len(k) > 3 else "k"]
         print(f"Kinguin: cena kľúča pri {sum(1 for d in deals if 'kg' in d)} hrách")
     except Exception as e:
         print("  ! Kinguin ceny:", e)
@@ -284,7 +284,7 @@ def main():
         minimum = d["n"] <= d["min"] and len(d["hist"]) >= 7
         if d.get("kg"):
             kin = f"https://www.kinguin.net/category/{d['kg'][1]}?r=x8mammnuu0q1j&data1=discord&data2={d['appid']}"
-            kin_txt = f"Kľúč na Kinguine za {d['kg'][0]:.2f} €".replace(".", ",") + f" (≈ {kc(d['kg'][0])})"
+            kin_txt = ("Darček" if d["kg"][2:] == ["g"] else "Kľúč") + f" na Kinguine za {d['kg'][0]:.2f} €".replace(".", ",") + f" (≈ {kc(d['kg'][0])})"
         else:
             kin = ("https://www.kinguin.net/listing?phrase=" + urllib.parse.quote(d["t"])
                    + f"&r=x8mammnuu0q1j&data1=discord&data2={d['appid']}")
