@@ -147,16 +147,23 @@ def spracuj_kredit(it):
 
 # ---------- hry na konzoly (kľúče na Xbox, PlayStation, Switch) ----------
 def _konzola(nazov, plat):
-    t = (nazov + " " + plat).lower()
-    if "xbox" in t:
-        return "Xbox"
-    if "ps5" in t or "playstation 5" in t:
-        return "PS5"
-    if "ps4" in t or "playstation 4" in t:
-        return "PS4"
-    if "switch" in t or "nintendo" in t:
-        return "Switch"
+    for t in (nazov.lower(), plat.lower()):     # názov má prednosť, platforma vo feede býva zle
+        if "xbox" in t:
+            return "Xbox"
+        if "ps5" in t or "playstation 5" in t:
+            return "PS5"
+        if "ps4" in t or "playstation 4" in t:
+            return "PS4"
+        if "switch" in t or "nintendo" in t:
+            return "Switch"
     return None
+
+
+EDICIE = re.compile(r"\+ ?pre-?order bonus( dlc)?|\(.*?\)|"
+                    r"\b(eu|european union|global|en|cd key|account|"
+                    r"(ultimate|deluxe|gold|premium|standard|complete|definitive|launch|digital deluxe|"
+                    r"collector'?s|special|game of the year|goty|enhanced)( edition)?|"
+                    r"xbox.*|ps5.*|ps4.*|playstation.*|nintendo.*)", re.I)
 
 
 def spracuj_konzolu(it):
@@ -181,6 +188,11 @@ def spracuj_konzolu(it):
         mc, ks = 0, 0
     if mc < 70 and ks < 50:          # neznáme hry bez hodnotenia a s pár kusmi vynecháme
         return None
+    try:   # Kinguin sám uvádza zľavu oproti bežnej cene - predražené kľúče (zľava pod 15 %) nechceme
+        if int(tag(it, "g:discount") or 0) < 15:
+            return None
+    except ValueError:
+        return None
     cena, cesta = None, ""
     for pd in re.findall(r"<price_details>(.*?)</price_details>", it, re.S):
         if tag(pd, "currency") != "EUR" or tag(pd, "country") != "DE":
@@ -194,7 +206,7 @@ def spracuj_konzolu(it):
             cena, cesta = spolu, m.group(1)
     if not cena or cena < 3:
         return None
-    zaklad = re.sub(r"\s+(EU|EN|Global|European Union).*$", "", nazov, flags=re.I).strip().lower()
+    zaklad = re.sub(r"\s+", " ", EDICIE.sub(" ", nazov)).strip(" -:").lower()   # jedna hra = jedna ponuka
     return {"kluc": (p, zaklad), "t": nazov, "p": p, "n": round(cena, 2), "cesta": cesta,
             "img": tag(it, "g:image_link"), "id": tag(it, "g:id"), "skore": mc + min(ks, 200) / 10}
 
