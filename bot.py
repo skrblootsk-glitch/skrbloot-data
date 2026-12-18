@@ -264,13 +264,20 @@ def main():
     nove = [d for d in deals if d["appid"] not in stare and not uz_bola(d)
             and (d["d"] >= 60 or (d["n"] <= d["min"] and len(d["hist"]) >= 7))]
     hook = os.environ.get("DISCORD_WEBHOOK")
+    try:   # orientačná cena v Kč pre Čechov (Steam aj v Česku účtuje v €)
+        from newsletter import kc
+    except Exception:
+        kc = lambda x: f"{round(x * 24.3)} Kč"
     for d in nove[:PRAVIDLA["discord_max"]]:
         minimum = d["n"] <= d["min"] and len(d["hist"]) >= 7
-        popis = (f"~~{d['o']:.2f} €~~ → **{d['n']:.2f} €**  ·  **−{d['d']} %**"
+        kin = ("https://www.kinguin.net/listing?phrase=" + urllib.parse.quote(d["t"])
+               + f"&r=x8mammnuu0q1j&data1=discord&data2={d['appid']}")
+        popis = (f"~~{d['o']:.2f} €~~ → **{d['n']:.2f} €** (≈ {kc(d['n'])})  ·  **−{d['d']} %**"
                  + ("\n🏆 Historické minimum!" if minimum else "")
                  + f"\n👍 {d['rev_pct']} % kladných z {d['rev_n']:,} recenzií".replace(",", " ")
                  + ("\n🇨🇿 V češtine" if d["cz"] else "")
-                 + f"\n\n📈 [Graf ceny a stráženie]({d['web']})  ·  🛒 [Kúpiť na Steame]({d['url']})")
+                 + f"\n\n🛒 [Kúpiť na Steame]({d['url']})  ·  🔑 [Kľúč na Kinguine]({kin})"
+                 + f"\n📈 [Graf ceny a stráženie ceny]({d['web']})")
         payload = {
             "username": "Skrbloot",
             "avatar_url": AVATAR,
@@ -294,8 +301,8 @@ def main():
     # Smarty.sk -> Discord: zľavy a "Darček dňa" (odkazy sú partnerské)
     hook_shop = os.environ.get("DISCORD_WEBHOOK_SHOP") or hook
     def shop_embed(v, nadpis, farba):
-        cena = (f"~~{v['o']:.2f} €~~ → **{v['n']:.2f} €**  ·  **−{v['d']} %**" if v["d"]
-                else f"**{v['n']:.2f} €**")
+        cena = (f"~~{v['o']:.2f} €~~ → **{v['n']:.2f} €** (≈ {kc(v['n'])})  ·  **−{v['d']} %**" if v["d"]
+                else f"**{v['n']:.2f} €** (≈ {kc(v['n'])})")
         druh = {"h": f"Hra pre {v['p']}", "a": "Príslušenstvo", "m": "Merch"}.get(v["cat"], "")
         return {"username": "Skrbloot", "avatar_url": AVATAR, "embeds": [{
             "title": f"{nadpis}{v['t']}", "url": v["url"],
@@ -326,7 +333,7 @@ def main():
                     m = PLAT.search(v["t"])
                     k = m.group(1).upper() if m else v["p"]
                     return MENO.get(k, k)
-                riadky = "\n".join(f"[{plat(v)}]({v['url']}): ~~{v['o']:.2f} €~~ → **{v['n']:.2f} €** · **−{v['d']} %**"
+                riadky = "\n".join(f"[{plat(v)}]({v['url']}): ~~{v['o']:.2f} €~~ → **{v['n']:.2f} €** (≈ {kc(v['n'])}) · **−{v['d']} %**"
                                    for v in vs)
                 emb["embeds"][0]["title"] = nazov
                 emb["embeds"][0]["description"] = f"{riadky}\nCena sa líši podľa platformy · skladom na Smarty.sk"
