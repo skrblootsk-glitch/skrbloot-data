@@ -32,7 +32,9 @@ def region_ok(reg, obmedzenia):
 
 def spracuj_polozku(it):
     """Vráti (appid, cena_eur, cesta, nazov) alebo None."""
-    if "<g:product_type>GAME</g:product_type>" not in it or "<g:platform>Steam</g:platform>" not in it:
+    if "<g:product_type>GAME</g:product_type>" not in it or "<g:platform>" not in it:
+        return None
+    if tag(it, "g:platform") != "Steam":
         return None
     sid = tag(it, "g:steam_id")
     if not sid.isdigit() or tag(it, "g:availability") != "in stock":
