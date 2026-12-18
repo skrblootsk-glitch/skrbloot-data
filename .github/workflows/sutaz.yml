@@ -1,0 +1,44 @@
+name: Skrbloot sutaz (jednorazovo)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: skrbloot-data-zapis
+  cancel-in-progress: false
+
+jobs:
+  sutaz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Nástroje
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji
+          pip install -q playwright
+          python -m playwright install --with-deps chromium
+      - name: Video
+        run: python video/sutaz.py render
+      - name: Nahrať do Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload video out/sutaz.mp4 --clobber
+      - name: Instagram a Facebook
+        env:
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+        run: python -u video/sutaz.py post
+      - name: Uložiť, čo už vyšlo
+        run: |
+          git config user.name "skrbloot-bot"
+          git config user.email "bot@skrbloot.sk"
+          git add data/ig.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Sutaz: zverejnene na IG a FB"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
