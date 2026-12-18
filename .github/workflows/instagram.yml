@@ -3,6 +3,10 @@ name: Skrbloot Instagram
 on:
   schedule:
     - cron: "12 17 * * *"   # každý deň 18:12 nášho času (zimný čas) - najlepší čas na Reels
+    # záložné behy: GitHub občas plánovaný beh vynechá; ig.py zverejní reel aj stories len raz za deň
+    - cron: "42 17 * * *"
+    - cron: "12,42 18 * * *"
+    - cron: "12,42 19 * * *"
   workflow_dispatch:        # spustenie ručne tlačidlom "Run workflow"
 
 permissions:
