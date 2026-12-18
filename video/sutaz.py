@@ -139,5 +139,42 @@ def post():
     json.dump(stav, open(ig.STAV, "w"), indent=1)
 
 
+DC_TEXT = """@everyone 🎁 **SÚŤAŽ: Rozdávame 4 hry na Steame!**
+Borderlands 2, NFS Heat Deluxe, Dying Light a House Flipper.
+
+**Ako na to:**
+1️⃣ Sleduj @skrbloot na TikToku 👉 https://www.tiktok.com/@skrbloot
+2️⃣ Buď tu na Discorde ✅ (to už máš 😄)
+3️⃣ Pod súťažné video na TikToku napíš, ktorú hru chceš
+
+🗓 Žrebujeme 23. 12. o 20:00. Výhercov vyhlásime tu aj pod videom.
+Pravidlá: https://skrbloot.sk/sutaz
+
+🇨🇿 Soutěž je i pro Česko! Sleduj @skrbloot na TikToku a pod video napiš, kterou hru chceš."""
+
+
+def discord():
+    import ig, uuid
+    stav = json.load(open(ig.STAV)) if os.path.exists(ig.STAV) else {}
+    if stav.get("sutaz_dc"):
+        return print("Discord: už bolo poslané")
+    hook = os.environ.get("DISCORD_WEBHOOK_NEWS")
+    if not hook:
+        return print("! Chýba DISCORD_WEBHOOK_NEWS")
+    b = uuid.uuid4().hex
+    payload = json.dumps({"content": DC_TEXT, "allowed_mentions": {"parse": ["everyone"]}})
+    telo = (f"--{b}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n{payload}\r\n"
+            f"--{b}\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"sutaz.mp4\"\r\nContent-Type: video/mp4\r\n\r\n").encode()
+    telo += open("out/sutaz.mp4", "rb").read() + f"\r\n--{b}--\r\n".encode()
+    req = urllib.request.Request(hook + "?wait=true", telo, {"Content-Type": f"multipart/form-data; boundary={b}", "User-Agent": "skrbloot"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            stav["sutaz_dc"] = json.loads(r.read().decode()).get("id", "ok")
+            print("Discord: oznámenie poslané")
+    except urllib.error.HTTPError as e:
+        print("! Discord:", e.code, e.read().decode()[:300])
+    json.dump(stav, open(ig.STAV, "w"), indent=1)
+
+
 if __name__ == "__main__":
-    {"render": render, "post": post}[sys.argv[1]]()
+    {"render": render, "post": post, "discord": discord}[sys.argv[1]]()
