@@ -25,6 +25,25 @@ VYPREDAJE = [  # veľké Steam výpredaje (zo Steamworks kalendára)
 ]
 AVATAR = "https://raw.githubusercontent.com/skrblootsk-glitch/skrbloot-data/main/avatar.png"
 
+_STOP = {"the", "of", "a", "an", "and"}
+_ZLE = re.compile(r"\b(vr|dlc|language only|soundtrack|ost|season pass|expansion|upgrade|bundle)\b")
+_ROM = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8"}
+
+
+def _norm(s):
+    s = re.sub(r"\([^)]*\)", " ", s.lower().replace("’", "").replace("'", ""))
+    return [_ROM.get(w, w) for w in re.sub(r"[^a-z0-9]+", " ", s).split()]
+
+
+def kg_ok(titul, nazov):
+    """Sedí produkt z Kinguinu na hru zo Steamu? (chráni pred zlým steam_id vo feede, DLC, VR, jazykovými verziami)"""
+    jadro = re.split(r"\s*(?::|\||—|–| - )\s*", re.sub(r"[™®©]", "", titul))[0]
+    slova = set(_norm(nazov))
+    if any(w not in slova for w in _norm(jadro) if w not in _STOP):
+        return False
+    t = " ".join(_norm(titul))
+    return not any(m not in t for m in _ZLE.findall(" ".join(_norm(nazov))))
+
 
 def stiahni(url, pokusy=3):
     for i in range(pokusy):
@@ -268,7 +287,7 @@ def main():
         for d in deals:
             k = kg.get(str(d["appid"]))
             # nezmyselné ponuky (drahšie ako plná cena na Steame) neukazujeme
-            if k and k[0] <= max(d["o"], d["n"]) * 1.3:
+            if k and k[0] <= max(d["o"], d["n"]) * 1.3 and kg_ok(d["t"], k[2]):
                 d["kg"] = [k[0], k[1], k[3] if len(k) > 3 else "k"]
         print(f"Kinguin: cena kľúča pri {sum(1 for d in deals if 'kg' in d)} hrách")
     except Exception as e:
