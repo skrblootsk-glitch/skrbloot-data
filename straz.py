@@ -2,20 +2,29 @@
 Bot každé spustenie skontroluje aktuálne ceny na Steame (SK) a keď cena klesne na cieľ, pošle e-mail
 a stráženie danej hry u daného človeka zmaže."""
 import json, html, urllib.request, urllib.parse, time
-from newsletter import volaj, eur, ZOZNAM, ODOSIELATEL
+from newsletter import volaj, eur, ZOZNAM, ZOZNAM_CZ, ODOSIELATEL
 
 UA = {"User-Agent": "Mozilla/5.0 (Skrbloot bot; skrbloot.sk)"}
 
 
 def kontakty():
-    vsetky, offset = [], 0
-    while True:
-        r = volaj(f"/contacts/lists/{ZOZNAM}/contacts?limit=500&offset={offset}")
-        k = r.get("contacts", [])
-        vsetky += k
-        if len(k) < 500:
-            return vsetky
-        offset += 500
+    """Kontakty zo slovenského aj českého zoznamu, každý s jazykom (sk/cs). E-mail je len raz."""
+    vsetky, videne = [], set()
+    for zoznam, jazyk in ((ZOZNAM, "sk"), (ZOZNAM_CZ, "cs")):
+        offset = 0
+        while True:
+            try:
+                r = volaj(f"/contacts/lists/{zoznam}/contacts?limit=500&offset={offset}")
+            except Exception as e:
+                print(f"Stráženie: zoznam {zoznam} nejde načítať:", e); break
+            k = r.get("contacts", [])
+            for x in k:
+                if x.get("email") not in videne:
+                    videne.add(x.get("email")); x["_jazyk"] = jazyk; vsetky.append(x)
+            if len(k) < 500:
+                break
+            offset += 500
+    return vsetky
 
 
 def ceny_steam(appids):
@@ -48,21 +57,32 @@ def nazov(appid):
         return "Tvoja hra"
 
 
-def mail(email, appid, meno, cena, povodna, ciel):
+TEXTY = {
+    "sk": {"nadpis": "Skrbloot ulovil tvoju hru! 🎯", "strazil": "Strážil som <b>{m}</b> a cena klesla pod tvojich {c}.",
+           "tlacidlo": "Pozrieť na Steame", "web": "https://skrbloot.sk", "webt": "skrbloot.sk",
+           "pata": "Zľavy sa rýchlo menia, cena platí v čase odoslania. Stráženie tejto hry som teraz vypol.\nAk ju chceš strážiť znova, nastav si ju na", "predmet": "🎯 {m} je za {c}"},
+    "cs": {"nadpis": "Skrbloot ulovil tvou hru! 🎯", "strazil": "Hlídal jsem <b>{m}</b> a cena klesla pod tvých {c}.",
+           "tlacidlo": "Mrknout na Steam", "web": "https://skrbloot.cz", "webt": "skrbloot.cz",
+           "pata": "Slevy se rychle mění, cena platí v době odeslání. Hlídání této hry jsem teď vypnul.\nPokud ji chceš hlídat znovu, nastav si ji na", "predmet": "🎯 {m} je za {c}"},
+}
+
+
+def mail(email, appid, meno, cena, povodna, ciel, jazyk="sk"):
+    L = TEXTY.get(jazyk, TEXTY["sk"])
     url = f"https://store.steampowered.com/app/{appid}/"
     img = f"https://cdn.akamai.steamstatic.com/steam/apps/{appid}/header.jpg"
     m = html.escape(meno)
     zlava = f" (−{round(100 - cena / povodna * 100)} %)" if povodna > cena else ""
+    # ceny v € aj pre Česko: Steam v Česku účtuje v eurách a cieľovú cenu ľudia zadávajú v eurách
     telo = f'''<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#16140f">
-<h2 style="margin:0 0 6px">Skrbloot ulovil tvoju hru! 🎯</h2>
-<p style="margin:0 0 14px">Strážil som <b>{m}</b> a cena klesla pod tvojich {eur(ciel)}.</p>
+<h2 style="margin:0 0 6px">{L["nadpis"]}</h2>
+<p style="margin:0 0 14px">{L["strazil"].format(m=m, c=eur(ciel))}</p>
 <a href="{url}"><img src="{img}" alt="{m}" width="460" style="width:100%;max-width:460px;border-radius:10px;border:2px solid #16140f"></a>
 <p style="font-size:22px;margin:14px 0"><b>{eur(cena)}</b><span style="color:#8a8270">{zlava}</span></p>
-<p><a href="{url}" style="background:#e3261b;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Pozrieť na Steame</a></p>
-<p style="font-size:13px;color:#8a8270;margin-top:22px">Zľavy sa rýchlo menia, cena platí v čase odoslania. Stráženie tejto hry som teraz vypol –
-ak ju chceš strážiť znova, nastav si ju na <a href="https://skrbloot.sk">skrbloot.sk</a>.</p></div>'''
+<p><a href="{url}" style="background:#e3261b;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">{L["tlacidlo"]}</a></p>
+<p style="font-size:13px;color:#8a8270;margin-top:22px">{L["pata"]} <a href="{L["web"]}">{L["webt"]}</a>.</p></div>'''
     volaj("/smtp/email", {"sender": ODOSIELATEL, "replyTo": {"email": "skrbloot.sk@gmail.com"},
-                          "to": [{"email": email}], "subject": f"🎯 {meno} je za {eur(cena)}",
+                          "to": [{"email": email}], "subject": L["predmet"].format(m=meno, c=eur(cena)),
                           "htmlContent": telo, "tags": ["straz"]}, "POST")
 
 
@@ -79,19 +99,19 @@ def spusti():
                 except ValueError:
                     pass
             if p:
-                ludia.append((k["email"], p))
+                ludia.append((k["email"], p, k.get("_jazyk", "sk")))
     if not ludia:
         print("Stráženie: nikto nič nestráži."); return
-    ceny = ceny_steam({a for _, p in ludia for a in p})
+    ceny = ceny_steam({a for _, p, _j in ludia for a in p})
     poslane, mena = 0, {}
-    for email, p in ludia:
+    for email, p, jazyk in ludia:
         zmena = False
         for a, ciel in list(p.items()):
             if a in ceny and 0 < ceny[a][0] <= ciel:
                 if a not in mena:
                     mena[a] = nazov(a)
                 try:
-                    mail(email, a, mena[a], ceny[a][0], ceny[a][1], ciel)
+                    mail(email, a, mena[a], ceny[a][0], ceny[a][1], ciel, jazyk)
                     del p[a]; zmena = True; poslane += 1
                 except Exception as e:
                     print("Stráženie mail chyba:", e)
