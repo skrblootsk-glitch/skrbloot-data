@@ -186,6 +186,13 @@ def main():
                 vysledok[sid] = [cena, cesta, nazov[:90], typ]
     if proc.wait() != 0 or n < 10000:
         sys.exit(f"Feed sa nepodarilo stiahnuť celý (položiek {n}) - kinguin.json nemením.")
+    # predplatné, ktoré vychádza na mesiac výrazne drahšie ako iná dĺžka tej istej služby, vyhodíme
+    na_mesiac = {}
+    for (sluzba, dlzka), k in kredity.items():
+        if isinstance(dlzka, int) and dlzka > 0:
+            na_mesiac[sluzba] = min(na_mesiac.get(sluzba, 1e9), k["n"] / dlzka)
+    kredity = {kl: k for kl, k in kredity.items()
+               if not (isinstance(kl[1], int) and kl[1] > 0 and k["n"] / kl[1] > na_mesiac[kl[0]] * 1.3)}
     dnes = datetime.date.today().isoformat()
     obchod = [{"sid": "kg" + k["id"], "t": k["t"], "p": k["p"], "f": "k", "cat": "s", "s": "Kinguin",
                "o": k["o"], "n": k["n"], "d": k["d"], "min": k["n"], "hist": [[dnes, k["n"]]], "img": k["img"],
