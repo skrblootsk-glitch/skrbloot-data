@@ -218,7 +218,7 @@ TEMY = {  # téma: (musí byť v názve, ďalšia podmienka). Len kľúče a kar
     "fortnite": (r"\bfortnite\b", r"\b(cd )?key\b|v-?bucks.*\bcard\b|\bcard\b.*v-?bucks"),
 }
 ZLE_TEMA = re.compile(r"\b(account|soundtrack|artbook|ost|skin pack only|steam altergift)\b|"
-                      r"USD|GBP|PLN|TRY|ARS|INR|BRL|HKD|TWD|VND|THB|IDR|MXN|AUD|CAD|CHF|NOK|SEK|DKK|HUF|RON|SAR|AED|NZD|\$|"
+                      r"USD|GBP|PLN|TRY|ARS|INR|BRL|HKD|TWD|VND|THB|IDR|MXN|AUD|CAD|CHF|NOK|SEK|DKK|HUF|RON|SAR|AED|NZD|\$|£|\bRoW\b|"
                       r"\b(us|uk|latam|turkey|india|brazil|asia|global key only)\b", re.I)
 
 
