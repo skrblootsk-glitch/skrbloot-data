@@ -64,16 +64,24 @@ def text_hra(d):
               f"👍 {d['rev_pct']} % kladných recenzií na Steame" + (" · v češtine" if d.get("cz") else "")]
     if d["n"] <= d.get("min", d["n"]) and len(d.get("hist", [])) >= 7:
         riadky.append("🏆 Najnižšia cena, akú sme zatiaľ videli!")
-    riadky += ["", f"Graf ceny a stráženie ceny 👉 {d['web']}", "", HASHTAGY]
+    kg = d.get("kg")
+    if kg and kg[0] < d["n"] - 0.005:
+        riadky.append(f"🔑 Ako kľúč ešte lacnejšie: {_eur(kg[0])}")
+    riadky += ["", f"Graf ceny a kde je najlacnejšie 👉 {d['web']}", "", HASHTAGY]
     return "\n".join(riadky)
 
 
 def text_top(deals):
+    # každá hra má vlastný odkaz na svoju stránku (graf ceny + lacnejší kľúč), nie len na hlavnú stránku
     top = deals[:5]
     riadky = ["🔥 TOP 5 zliav dňa na Steame", ""]
     for i, d in enumerate(top, 1):
-        riadky.append(f"{i}. {d['t']} - {_eur(d['n'])} (-{d['d']} %)")
-    riadky += ["", f"Všetky overené zľavy nájdeš na 👉 {WEB}", "", HASHTAGY]
+        kg = d.get("kg")
+        kluc = f", kľúč {_eur(kg[0])}" if kg and kg[0] < d["n"] - 0.005 else ""
+        riadky.append(f"{i}. {d['t']} - {_eur(d['n'])} (-{d['d']} %){kluc}")
+        if d.get("web"):
+            riadky.append(f"👉 {d['web']}")
+    riadky += ["", f"Všetky overené zľavy: {WEB}", "", HASHTAGY]
     return "\n".join(riadky)
 
 
@@ -85,7 +93,7 @@ def text_zadarmo(g):
         kedy = "⏰ Stihni si ju vziať, kým akcia trvá."
     return "\n".join([f"🎁 ZADARMO: {g['t']}",
                       f"Na {g['kde']} úplne zadarmo, hra ti ostane navždy.", kedy, "",
-                      f"Všetky hry zadarmo 👉 {WEB}", "", "#hryzadarmo #freegames #gaming #skrbloot"])
+                      f"Všetky hry zadarmo 👉 {WEB}/hry-zadarmo", "", "#hryzadarmo #freegames #gaming #skrbloot"])
 
 
 def spusti(deals, free, poslane, dnes_iso, teraz, rucne=False):
@@ -98,7 +106,7 @@ def spusti(deals, free, poslane, dnes_iso, teraz, rucne=False):
     # 1) hlavný príspevok dňa - podvečer (od 16:00) alebo hneď pri ručnom spustení
     if f"fb:{dnes_iso}" not in poslane and (hodina_sk >= 16 or rucne) and deals:
         if dnes.weekday() in (1, 3, 5):          # ut, št, so: TOP 5
-            pid = odkaz(text_top(deals), WEB)
+            pid = odkaz(text_top(deals), deals[0].get("web") or WEB)
             co = "TOP 5"
         else:                                     # po, st, pi, ne: hra dňa
             d = _hra_dna(deals, poslane, dnes)
