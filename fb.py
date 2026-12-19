@@ -104,7 +104,8 @@ def spusti(deals, free, poslane, dnes_iso, teraz, rucne=False):
     hodina_sk = (teraz.hour + 1) % 24  # SEČ; v lete o hodinu menej, nevadí
 
     # 1) hlavný príspevok dňa - podvečer (od 16:00) alebo hneď pri ručnom spustení
-    if f"fb:{dnes_iso}" not in poslane and (hodina_sk >= 16 or rucne) and deals:
+    # ručné spustenie zverejní hneď, ale nikdy nie v noci (ľudia by príspevok nevideli)
+    if f"fb:{dnes_iso}" not in poslane and (hodina_sk >= 16 or (rucne and 8 <= hodina_sk <= 22)) and deals:
         if dnes.weekday() in (1, 3, 5):          # ut, št, so: TOP 5
             pid = odkaz(text_top(deals), deals[0].get("web") or WEB)
             co = "TOP 5"
@@ -119,7 +120,7 @@ def spusti(deals, free, poslane, dnes_iso, teraz, rucne=False):
             print(f"  Facebook: zverejnené ({co})")
 
     # 2) nové hry zadarmo - cez deň, najviac jedna za spustenie
-    if 8 <= hodina_sk <= 21 or rucne:
+    if 8 <= hodina_sk <= 21:
         for g in free:
             kluc = f"fbfree:{g['url']}:{g.get('do', '')}"
             if kluc in poslane:
