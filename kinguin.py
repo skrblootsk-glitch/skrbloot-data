@@ -218,7 +218,7 @@ TEMY = {  # téma: (musí byť v názve, ďalšia podmienka). Len kľúče a kar
     "fortnite": (r"\bfortnite\b", r"\b(cd )?key\b|v-?bucks.*\bcard\b|\bcard\b.*v-?bucks"),
 }
 ZLE_TEMA = re.compile(r"\b(account|soundtrack|artbook|ost|skin pack only|steam altergift)\b|"
-                      r"USD|GBP|PLN|TRY|ARS|INR|BRL|HKD|TWD|VND|THB|IDR|MXN|AUD|CAD|CHF|NOK|SEK|DKK|HUF|RON|"
+                      r"USD|GBP|PLN|TRY|ARS|INR|BRL|HKD|TWD|VND|THB|IDR|MXN|AUD|CAD|CHF|NOK|SEK|DKK|HUF|RON|SAR|AED|NZD|\\$|"
                       r"\b(us|uk|latam|turkey|india|brazil|asia|global key only)\b", re.I)
 
 
@@ -254,12 +254,15 @@ def spracuj_temu(it):
     if not cena or cena < 1:
         return None
     cena = round(cena, 2)
+    if tema == "fortnite" and cena > 50:      # predražené zberateľské balíčky nechceme
+        return None
     hodnota = cena
     m = re.search(r"(?:€\s?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s?(?:EUR|€))", nazov, re.I)
     if m:
         h = float((m.group(1) or m.group(2)).replace(",", "."))
-        if h >= cena:
-            hodnota = h
+        if h < cena:                         # karta drahšia ako jej hodnota = nevýhodné
+            return None
+        hodnota = h
     try:
         ks = int(tag(it, "g:quantity") or 0)
     except ValueError:
