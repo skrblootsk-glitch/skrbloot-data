@@ -40,3 +40,13 @@ jobs:
         run: |
           sleep 20
           curl -fsS -X POST https://skrbloot.sk/api/push/kontrola || true
+      - name: Skrbloot bot na cudzích Discord serveroch
+        run: |
+          sleep 40   # raw.githubusercontent.com potrebuje chvíľu, kým ukáže nové dáta
+          for i in $(seq 1 15); do
+            r=$(curl -fsS https://skrbloot.sk/api/discord/kolo || echo '{}')
+            echo "$r"
+            echo "$r" | grep -q '"zostava":0' && break
+            sleep 5
+          done
+          true
