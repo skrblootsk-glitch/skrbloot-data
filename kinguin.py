@@ -212,10 +212,10 @@ def spracuj_konzolu(it):
 
 
 # ---------- témy pre samostatné stránky (Roblox, Minecraft, Fortnite) ----------
-TEMY = {  # téma: (musí byť v názve, ďalšia podmienka alebo None)
-    "roblox": (r"\broblox\b", r"card|e-?card|gift|robux|premium"),
-    "minecraft": (r"\bminecraft\b", None),
-    "fortnite": (r"\bfortnite\b", r"v-?bucks|crew|pack|bundle"),
+TEMY = {  # téma: (musí byť v názve, ďalšia podmienka). Len kľúče a karty, žiadne "Items >" od predajcov
+    "roblox": (r"\broblox\b", r"e-?card|gift ?card|\bcard\b"),
+    "minecraft": (r"\bminecraft\b", r"\b(cd )?key\b"),
+    "fortnite": (r"\bfortnite\b", r"\b(cd )?key\b|v-?bucks.*\bcard\b|\bcard\b.*v-?bucks"),
 }
 ZLE_TEMA = re.compile(r"\b(account|soundtrack|artbook|ost|skin pack only|steam altergift)\b|"
                       r"USD|GBP|PLN|TRY|ARS|INR|BRL|HKD|TWD|VND|THB|IDR|MXN|AUD|CAD|CHF|NOK|SEK|DKK|HUF|RON|"
@@ -231,6 +231,11 @@ def spracuj_temu(it):
             tema = t
             break
     if not tema or ZLE_TEMA.search(nazov) or tag(it, "g:availability") != "in stock":
+        return None
+    # "Items > ..." a "Top-up" sú predmety a dobitia, ktoré predajca posiela do účtu (často chce prihlásenie) - nie
+    if " > " in nazov or re.search(r"twitch drops|top-?up|private server|\bitems?\b|\bskin|cape|hoodie", nazov, re.I):
+        return None
+    if tema == "minecraft" and re.search(r"\bdlc\b", nazov, re.I) and not re.search(r"minecoins", nazov, re.I):
         return None
     reg, obm = tag(it, "g:region"), tag(it, "g:country_limitations")
     if not (region_ok(reg, obm) or _eu(nazov, reg, obm)):
