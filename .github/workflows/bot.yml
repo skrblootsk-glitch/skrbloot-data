@@ -2,7 +2,7 @@ name: Skrbloot bot
 on:
   schedule:
     - cron: "17 */3 * * *"   # každé 3 hodiny
-    - cron: "47 15,17,19 * * *"   # záloha podvečer, aby FB príspevok dňa vyšiel aj keď GitHub beh vynechá
+    - cron: "2,32 15-18 * * *"   # podvečer každú pol hodinu (16:00-19:30), GitHub plánované behy mešká - FB príspevok dňa vyjde pri prvom, ktorý prebehne
   workflow_dispatch: {}        # spustenie ručne tlačidlom "Run workflow"
 permissions:
   contents: write
