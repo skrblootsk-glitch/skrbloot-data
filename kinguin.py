@@ -211,6 +211,60 @@ def spracuj_konzolu(it):
             "img": tag(it, "g:image_link"), "id": tag(it, "g:id"), "skore": mc + min(ks, 200) / 10}
 
 
+# ---------- témy pre samostatné stránky (Roblox, Minecraft, Fortnite) ----------
+TEMY = {  # téma: (musí byť v názve, ďalšia podmienka alebo None)
+    "roblox": (r"\broblox\b", r"card|e-?card|gift|robux|premium"),
+    "minecraft": (r"\bminecraft\b", None),
+    "fortnite": (r"\bfortnite\b", r"v-?bucks|crew|pack|bundle"),
+}
+ZLE_TEMA = re.compile(r"\b(account|soundtrack|artbook|ost|skin pack only|steam altergift)\b|"
+                      r"USD|GBP|PLN|TRY|ARS|INR|BRL|HKD|TWD|VND|THB|IDR|MXN|AUD|CAD|CHF|NOK|SEK|DKK|HUF|RON|US\b|UK\b|"
+                      r"\b(us|uk|latam|turkey|india|brazil|asia|global key only)\b", re.I)
+
+
+def spracuj_temu(it):
+    """Produkt pre stránky /roblox-karta, /minecraft, /fortnite-v-bucks alebo None."""
+    nazov = tag(it, "title")
+    tema = None
+    for t, (vzor, dalsi) in TEMY.items():
+        if re.search(vzor, nazov, re.I) and (not dalsi or re.search(dalsi, nazov, re.I)):
+            tema = t
+            break
+    if not tema or ZLE_TEMA.search(nazov) or tag(it, "g:availability") != "in stock":
+        return None
+    reg, obm = tag(it, "g:region"), tag(it, "g:country_limitations")
+    if not (region_ok(reg, obm) or _eu(nazov, reg, obm)):
+        return None
+    cena, cesta = None, ""
+    for pd in re.findall(r"<price_details>(.*?)</price_details>", it, re.S):
+        if tag(pd, "currency") != "EUR" or tag(pd, "country") != "DE":
+            continue
+        try:
+            spolu = float(tag(pd, "price")) + float(tag(pd, "shipping") or 0)
+        except ValueError:
+            continue
+        m = re.search(r"kinguin\.net/category/([^?\]]+)", pd)
+        if m and (cena is None or spolu < cena):
+            cena, cesta = spolu, m.group(1)
+    if not cena or cena < 1:
+        return None
+    cena = round(cena, 2)
+    hodnota = cena
+    m = re.search(r"(?:€\s?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s?(?:EUR|€))", nazov, re.I)
+    if m:
+        h = float((m.group(1) or m.group(2)).replace(",", "."))
+        if h >= cena:
+            hodnota = h
+    try:
+        ks = int(tag(it, "g:quantity") or 0)
+    except ValueError:
+        ks = 0
+    return {"tema": tema, "t": nazov[:110], "o": hodnota, "n": cena,
+            "d": round((hodnota - cena) / hodnota * 100) if hodnota > cena else 0,
+            "img": tag(it, "g:image_link"), "plat": tag(it, "g:platform"), "ks": ks,
+            "url": f"https://www.kinguin.net/category/{cesta}?r=x8mammnuu0q1j&data1=web-{tema}"}
+
+
 def sledovane():
     """Appid hier, ktoré Skrbloot pozná (história + aktuálne zľavy)."""
     ids = set()
@@ -233,6 +287,7 @@ def main():
     vysledok, buf, n = {}, "", 0
     kredity = {}
     konzoly = {}
+    temy = {}
     while True:
         kus = proc.stdout.read(1 << 20)
         if not kus:
@@ -245,6 +300,9 @@ def main():
             ko = spracuj_konzolu(it)
             if ko and (ko["kluc"] not in konzoly or ko["n"] < konzoly[ko["kluc"]]["n"]):
                 konzoly[ko["kluc"]] = ko
+            tm = spracuj_temu(it)
+            if tm and (tm["t"] not in temy or tm["n"] < temy[tm["t"]]["n"]):
+                temy[tm["t"]] = tm
             k = spracuj_kredit(it)
             if k and (k["kluc"] not in kredity or k["n"] < kredity[k["kluc"]]["n"]):
                 kredity[k["kluc"]] = k
@@ -275,9 +333,15 @@ def main():
                     "o": k["n"], "n": k["n"], "d": 0, "min": k["n"], "hist": [[dnes, k["n"]]], "img": k["img"],
                     "url": f"https://www.kinguin.net/category/{k['cesta']}?r=x8mammnuu0q1j&data1=web-konzola"}
                    for k in najlepsie]
+    # témy: z každej najviac 30 ponúk, najprv s najväčšou zľavou a najviac kusmi na sklade
+    tem_out = {}
+    for t in TEMY:
+        vyber = sorted((x for x in temy.values() if x["tema"] == t), key=lambda x: (-x["d"], -min(x["ks"], 100), x["n"]))[:30]
+        tem_out[t] = sorted(({k: v for k, v in x.items() if k not in ("tema", "ks")} for x in vyber), key=lambda x: x["n"])
+    print("Témy:", {t: len(v) for t, v in tem_out.items()})
     print(f"Položiek vo feede: {n}, hier s cenou: {len(vysledok)}, kreditov a predplatného: {len(obchod)}")
     json.dump({"aktualizovane": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="minutes"),
-               "hry": vysledok, "obchod": obchod}, open(VYSTUP, "w"), ensure_ascii=False, separators=(",", ":"))
+               "hry": vysledok, "obchod": obchod, "temy": tem_out}, open(VYSTUP, "w"), ensure_ascii=False, separators=(",", ":"))
 
 
 if __name__ == "__main__":
