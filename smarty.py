@@ -125,6 +125,10 @@ def spracuj(dnes):
     aktivne = {v["sid"] for v in vsetky}
     hist = {k: v for k, v in hist.items() if k in aktivne}
     json.dump(hist, open(cesta, "w"), separators=(",", ":"))
+    # katalóg všetkých hier na sklade pre stránky /cena/<nazov>-<sid> na webe
+    kat = {v["sid"]: [v["t"], v["p"], v["url"], v["img"], v["n"], v["f"]] for v in vsetky if v["cat"] == "h"}
+    json.dump({"aktualizovane": dnes, "hry": kat}, open("data/smarty_hry.json", "w"),
+              ensure_ascii=False, separators=(",", ":"))
     print(f"Smarty: {len(vsetky)} herných produktov na sklade, so zľavou {len(zlavy)}, "
-          f"na web {len(zlavy) + len(vyber)}")
+          f"na web {len(zlavy) + len(vyber)}, v katalógu hier {len(kat)}")
     return zlavy + vyber
