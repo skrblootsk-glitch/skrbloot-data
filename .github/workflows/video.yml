@@ -37,7 +37,7 @@ jobs:
         if: steps.uz.outputs.skip != '1'
         env:
           DISCORD_WEBHOOK_VIDEO: ${{ secrets.DISCORD_WEBHOOK_VIDEO }}
-        run: python video/video.py
+        run: python video/video2.py
       - name: Na stiahnutie (Releases)
         if: steps.uz.outputs.skip != '1'
         env:

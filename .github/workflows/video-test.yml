@@ -1,8 +1,6 @@
 name: Skrbloot video TEST (nový štýl)
 on:
   workflow_dispatch:
-  push:
-    paths: [".github/workflows/video-test.yml"]
 permissions:
   contents: write
 jobs:
@@ -30,4 +28,3 @@ jobs:
           cp out/skrbloot_*.mp4 out/skrbloot_test.mp4
           gh release view video-test >/dev/null 2>&1 || gh release create video-test --title "Test videa" --notes "Testy nového štýlu."
           gh release upload video-test out/skrbloot_test.mp4 --clobber
-# test 1797793384
