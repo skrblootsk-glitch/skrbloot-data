@@ -33,6 +33,13 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install -q playwright
           python -m playwright install --with-deps chromium
+      - name: Pamäť použitých hier
+        if: steps.uz.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out
+          gh release download video -p pouzite.json -D out || cp video/pouzite_start.json out/pouzite.json
       - name: Video
         if: steps.uz.outputs.skip != '1'
         env:
@@ -46,4 +53,4 @@ jobs:
           cp out/skrbloot_*.mp4 out/skrbloot_dnes.mp4
           gh release view video >/dev/null 2>&1 || gh release create video --title "Denné video" --notes "Najnovšie video pre TikTok. Súbor skrbloot_dnes.mp4 sa každý deň prepíše."
           for f in out/story_*.png; do [ -f "$f" ] && ffmpeg -loglevel error -y -i "$f" -q:v 2 "${f%.png}.jpg"; done
-          gh release upload video out/skrbloot_dnes.mp4 out/popis.txt $(ls out/story_*.jpg 2>/dev/null) --clobber
+          gh release upload video out/skrbloot_dnes.mp4 out/popis.txt out/pouzite.json $(ls out/story_*.jpg 2>/dev/null) --clobber

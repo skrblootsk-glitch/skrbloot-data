@@ -31,6 +31,12 @@ def nacitaj(meno, kluc):
 
 
 STEAM = nacitaj("deals.json", "zlavy")
+# pamäť použitých hier {appid: dátum}; workflow ju drží v GitHub Release "video"
+POUZITE_SUBOR = os.path.join(OUT, "pouzite.json")
+try:
+    POUZITE = json.load(open(POUZITE_SUBOR, encoding="utf-8"))
+except Exception:
+    POUZITE = {}
 
 
 def kratke_meno(t):
@@ -66,10 +72,17 @@ def format_dna():
         ids = [int(x) for x in os.environ["TEST_HRY"].split(",")]
         hry = [g for i in ids for g in STEAM if g.get("appid") == i]
         return "Lacnejšie ako kebab", hry, "Hry lacnejšie ako kebab 🥙 Ktorú berieš? 👇", ["#steam", "#lacnehry", "#pcgaming"]
-    hook, zoz, popis, tagy = formaty[DEN % len(formaty)]
-    zoz = zoz[:16]
-    zac = (DEN * 4) % max(1, len(zoz) - 3)
-    hry = zoz[zac:zac + 4]
+    # hry, ktoré už boli vo videu za posledných 60 dní, sa nepoužijú
+    hranica = (DNES - datetime.timedelta(days=60)).isoformat()
+    nedavno = {int(a) for a, d in POUZITE.items() if d >= hranica}
+    poradie = formaty[DEN % len(formaty):] + formaty[:DEN % len(formaty)]
+    for hook, zoz, popis, tagy in poradie:
+        hry = [g for g in zoz if g["appid"] not in nedavno][:4]
+        if len(hry) >= 4:
+            break
+    else:                                   # všetko už bolo: vezmi najdávnejšie použité
+        hook, zoz, popis, tagy = poradie[0]
+        hry = sorted(zoz, key=lambda g: POUZITE.get(str(g["appid"]), ""))[:4]
     hry.sort(key=lambda g: -g["d"])          # najväčšia zľava ide prvá
     return hook, hry, popis, tagy
 
@@ -269,6 +282,10 @@ def main():
     V = {"hook": hook, "items": items, "dok": "do 4. 1." if DNES <= datetime.date(2027, 1, 4) and DNES >= datetime.date(2026, 12, 18) else "teraz",
          "foot": f"Ceny k {DNES.day}. {DNES.month}. {DNES.year} · môžu sa zmeniť"}
     print("Formát:", hook, "|", ", ".join(i["t"] for i in items))
+    if not os.environ.get("TEST_HRY"):
+        for g in hry:
+            POUZITE[str(g["appid"])] = DNES.isoformat()
+        json.dump(POUZITE, open(POUZITE_SUBOR, "w", encoding="utf-8"), indent=0)
     video = os.path.join(OUT, f"skrbloot_{DNES.isoformat()}.mp4")
     render(V, video, img)
     text = (f"{popis}\nOverené ceny nájdeš na skrbloot.sk\n"
