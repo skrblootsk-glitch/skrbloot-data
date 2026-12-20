@@ -1,10 +1,12 @@
 {
- "aktualizovane": "2026-12-20T15:28+00:00",
+ "aktualizovane": "2026-12-20T15:50+00:00",
  "hry": [
   {
    "t": "1000xRESIST",
    "kde": "Epic Games Store",
    "do": "2026-12-20",
+   "konci": "2026-12-20T16:00:00Z",
+   "img": "https://cdn1.epicgames.com/spt-assets/5c9efe4c33014823b7975b59edc59d5d/1000xresist-1igwe.jpg",
    "url": "https://store.epicgames.com/p/1000xresist-fd0537"
   }
  ],
