@@ -296,6 +296,25 @@ def main():
     except Exception as e:
         print("  ! Kinguin ceny:", e)
 
+    # žánre zo Steamu (pre stránky /zlavy/rpg a pod.): pamätáme si ich v data/zanre.json, nové dopĺňame po kúskoch
+    try:
+        zanre = json.load(open("data/zanre.json")) if os.path.exists("data/zanre.json") else {}
+        nove = [str(d["appid"]) for d in deals if str(d["appid"]) not in zanre][:80]
+        for a in nove:
+            try:
+                j = json.loads(stiahni(f"https://store.steampowered.com/api/appdetails?appids={a}&filters=genres&l=english", pokusy=1))
+                zanre[a] = [g["id"] for g in ((j.get(a) or {}).get("data") or {}).get("genres", [])] if (j.get(a) or {}).get("success") else []
+            except Exception as e:
+                print("  ! žáner", a, e); break
+            time.sleep(1.2)
+        json.dump(zanre, open("data/zanre.json", "w"), separators=(",", ":"))
+        for d in deals:
+            if zanre.get(str(d["appid"])):
+                d["g"] = zanre[str(d["appid"])]
+        print(f"Žánre: {sum(1 for d in deals if d.get('g'))}/{len(deals)} hier (nových {len(nove)})")
+    except Exception as e:
+        print("  ! žánre:", e)
+
     json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "zlavy": deals},
               open("data/deals.json", "w"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "hry": free, "predplatne": predplatne},
