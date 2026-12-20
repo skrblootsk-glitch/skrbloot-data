@@ -2,7 +2,7 @@
 Bot každé spustenie skontroluje aktuálne ceny na Steame (SK) a keď cena klesne na cieľ, pošle e-mail
 a stráženie danej hry u daného človeka zmaže."""
 import json, html, urllib.request, urllib.parse, time
-from newsletter import volaj, eur, ZOZNAM, ZOZNAM_CZ, ODOSIELATEL
+from newsletter import volaj, eur, kc, ZOZNAM, ZOZNAM_CZ, ODOSIELATEL
 
 UA = {"User-Agent": "Mozilla/5.0 (Skrbloot bot; skrbloot.sk)"}
 
@@ -10,7 +10,16 @@ UA = {"User-Agent": "Mozilla/5.0 (Skrbloot bot; skrbloot.sk)"}
 def kontakty():
     """Kontakty zo slovenského aj českého zoznamu, každý s jazykom (sk/cs). E-mail je len raz."""
     vsetky, videne = [], set()
-    for zoznam, jazyk in ((ZOZNAM, "sk"), (ZOZNAM_CZ, "cs")):
+    zoznamy = [(ZOZNAM, "sk"), (ZOZNAM_CZ, "cs")]
+    # ľudia, ktorí chcú len stráženie bez týždenných úlovkov (zoznamy vytvára web pri prvom použití)
+    try:
+        mena = {x.get("name"): x.get("id") for x in volaj("/contacts/lists?limit=50&offset=0").get("lists", [])}
+        for nazov, jazyk in (("Skrbloot - len stráženie ceny SK", "sk"), ("Skrbloot - len stráženie ceny CZ", "cs")):
+            if mena.get(nazov):
+                zoznamy.append((mena[nazov], jazyk))
+    except Exception as e:
+        print("Stráženie: zoznamy 'len stráženie' nejde načítať:", e)
+    for zoznam, jazyk in zoznamy:
         offset = 0
         while True:
             try:
@@ -73,16 +82,17 @@ def mail(email, appid, meno, cena, povodna, ciel, jazyk="sk"):
     img = f"https://cdn.akamai.steamstatic.com/steam/apps/{appid}/header.jpg"
     m = html.escape(meno)
     zlava = f" (−{round(100 - cena / povodna * 100)} %)" if povodna > cena else ""
-    # ceny v € aj pre Česko: Steam v Česku účtuje v eurách a cieľovú cenu ľudia zadávajú v eurách
+    # Česko: cieľovú cenu zadávajú na webe v Kč (ukladá sa v €), v e-maile ukážeme Kč a v zátvorke €, ktoré účtuje Steam
+    cena_t = (lambda x: f"{kc(x)} ({eur(x)})") if jazyk == "cs" else eur
     telo = f'''<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#16140f">
 <h2 style="margin:0 0 6px">{L["nadpis"]}</h2>
-<p style="margin:0 0 14px">{L["strazil"].format(m=m, c=eur(ciel))}</p>
+<p style="margin:0 0 14px">{L["strazil"].format(m=m, c=cena_t(ciel))}</p>
 <a href="{url}"><img src="{img}" alt="{m}" width="460" style="width:100%;max-width:460px;border-radius:10px;border:2px solid #16140f"></a>
-<p style="font-size:22px;margin:14px 0"><b>{eur(cena)}</b><span style="color:#8a8270">{zlava}</span></p>
+<p style="font-size:22px;margin:14px 0"><b>{cena_t(cena)}</b><span style="color:#8a8270">{zlava}</span></p>
 <p><a href="{url}" style="background:#e3261b;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">{L["tlacidlo"]}</a></p>
 <p style="font-size:13px;color:#8a8270;margin-top:22px">{L["pata"]} <a href="{L["web"]}">{L["webt"]}</a>.</p></div>'''
     volaj("/smtp/email", {"sender": ODOSIELATEL, "replyTo": {"email": "skrbloot.sk@gmail.com"},
-                          "to": [{"email": email}], "subject": L["predmet"].format(m=meno, c=eur(cena)),
+                          "to": [{"email": email}], "subject": L["predmet"].format(m=meno, c=cena_t(cena)),
                           "htmlContent": telo, "tags": ["straz"]}, "POST")
 
 
