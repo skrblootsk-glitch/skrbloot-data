@@ -1,0 +1,262 @@
+"""Skrbloot - denné TikTok video, nový štýl (od 21. 12. 2026).
+
+Čo sa zmenilo oproti video.py (podľa analýzy TikToku: ľudia odchádzali v 1. sekunde):
+- žiadna úvodná žltá karta - od prvej snímky celoobrazovkový obal hry v pohybe,
+- hook veta hore už v 1. snímke, najsilnejšia zľava ide PRVÁ,
+- rýchle strihy (~1,8 s na hru), cena "dopadne" so zatrasením obrazu,
+- krátke (~9 s), aby ho ľudia pozreli celé a pustili znova,
+- na konci otázka do komentárov, maskot len malý podpis.
+
+Výstup: out/skrbloot_<dátum>.mp4 (1080x1920, 30 fps, bez zvuku - trendovú hudbu pridáš v TikToku)
+a out/popis.txt. Spúšťa ho .github/workflows/video.yml.
+"""
+import json, os, sys, subprocess, datetime, random, urllib.request
+
+KOREN = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(KOREN, "..", "data")
+OUT = os.path.join(KOREN, "..", "out")
+DNES = datetime.date.today()
+DEN = DNES.toordinal()
+rnd = random.Random(DEN)
+CDN = "https://cdn.akamai.steamstatic.com/steam/apps/{}/library_600x900_2x.jpg"
+
+
+def eur(x):
+    return f"{x:.2f}".replace(".", ",") + " €"
+
+
+def nacitaj(meno, kluc):
+    cesta = os.path.join(DATA, meno)
+    return json.load(open(cesta, encoding="utf-8")).get(kluc, []) if os.path.exists(cesta) else []
+
+
+STEAM = nacitaj("deals.json", "zlavy")
+
+
+def kratke_meno(t):
+    for z in ("™", "®", " Game of the Year Edition", " Game of the Year", " GOTY Edition", " Definitive Edition"):
+        t = t.replace(z, "")
+    return t.strip()
+
+
+def format_dna():
+    """Vráti (hook, hry, popis, tagy). Každý deň iný hook a iné hry."""
+    pop = [g for g in STEAM if g.get("rev_n", 0) >= 8000 and g.get("appid") and g.get("t") == "steam" or
+           (g.get("rev_n", 0) >= 8000 and g.get("appid"))]
+    formaty = []
+    a = sorted([g for g in pop if g["n"] < 3], key=lambda g: (-g["d"], -g.get("rev_n", 0)))
+    if len(a) >= 4:
+        formaty.append(("Lacnejšie ako kebab", a, "Hry lacnejšie ako kebab 🥙 Ktorú berieš? 👇",
+                        ["#steam", "#lacnehry", "#pcgaming"]))
+    b = sorted([g for g in pop if g["d"] >= 85], key=lambda g: -g.get("rev_n", 0))
+    if len(b) >= 4:
+        formaty.append(("Mínus 85 % a viac", b, "Zľavy −85 % a viac na Steame 🔥 Ktorú berieš? 👇",
+                        ["#steam", "#zľavy", "#pcgaming"]))
+    c = sorted([g for g in pop if g["n"] <= 5 and g.get("rev_pct", 0) >= 93], key=lambda g: -g.get("rev_n", 0))
+    if len(c) >= 4:
+        formaty.append(("Top hry do 5 €", c, "Top hodnotené hry do 5 € 🎮 Ktorú berieš? 👇",
+                        ["#steam", "#hry", "#zľavy"]))
+    d = sorted([g for g in pop if g.get("cz") and g["n"] <= 10], key=lambda g: -g["d"])
+    if len(d) >= 4:
+        formaty.append(("Po česky a v zľave", d, "Hry v češtine v zľave 🇨🇿 Ktorú berieš? 👇",
+                        ["#steam", "#cestina", "#zľavy"]))
+    if not formaty:
+        sys.exit("Málo dát na video.")
+    if os.environ.get("TEST_HRY"):          # ručný test: konkrétne hry, formát kebab
+        ids = [int(x) for x in os.environ["TEST_HRY"].split(",")]
+        hry = [g for i in ids for g in STEAM if g.get("appid") == i]
+        return "Lacnejšie ako kebab", hry, "Hry lacnejšie ako kebab 🥙 Ktorú berieš? 👇", ["#steam", "#lacnehry", "#pcgaming"]
+    hook, zoz, popis, tagy = formaty[DEN % len(formaty)]
+    zoz = zoz[:16]
+    zac = (DEN * 4) % max(1, len(zoz) - 3)
+    hry = zoz[zac:zac + 4]
+    hry.sort(key=lambda g: -g["d"])          # najväčšia zľava ide prvá
+    return hook, hry, popis, tagy
+
+
+def stiahni_obal(g, kam):
+    """Zvislý obal (600x900) zo Steam CDN, inak vodorovný obrázok z dát."""
+    for url, zvisly in ((CDN.format(g["appid"]), True), (g.get("img"), False)):
+        if not url:
+            continue
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Skrbloot bot)"})
+            dat = urllib.request.urlopen(req, timeout=20).read()
+            if len(dat) > 5000:
+                cesta = os.path.join(kam, f"{g['appid']}{'v' if zvisly else 'h'}.jpg")
+                open(cesta, "wb").write(dat)
+                return os.path.basename(cesta), zvisly
+        except Exception:
+            pass
+    return None, False
+
+
+def trailer(g, kam, dlzka):
+    """Vystrihne kus akcie z oficiálneho traileru na Steame (preskočí úvodné logá).
+    Vráti cestu k 1080x1920 klipu alebo None (vtedy sa použije obal hry)."""
+    try:
+        req = urllib.request.Request(f"https://store.steampowered.com/api/appdetails?appids={g['appid']}&cc=sk&l=slovak",
+                                     headers={"User-Agent": "Mozilla/5.0 (Skrbloot bot)"})
+        d = json.loads(urllib.request.urlopen(req, timeout=20).read())[str(g["appid"])]["data"]
+    except Exception as e:
+        print("  trailer: appdetails zlyhal", g["appid"], e)
+        return None
+    for m in d.get("movies") or []:
+        url = (m.get("mp4") or {}).get("max") or (m.get("mp4") or {}).get("480") or m.get("hls_h264") or m.get("dash_h264")
+        if not url:
+            continue
+        cesta = os.path.join(kam, f"{g['appid']}_t.mp4")
+        for start in (22, 14, 6):          # stred traileru = akcia, nie logá
+            r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-i", url, "-t", f"{dlzka:.2f}",
+                                "-an", "-vf", "scale=-2:1920,crop=1080:1920,fps=30,eq=saturation=1.15:contrast=1.05",
+                                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", cesta],
+                               capture_output=True, timeout=120)
+            if r.returncode == 0 and os.path.exists(cesta) and os.path.getsize(cesta) > 50000:
+                dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                            cesta], capture_output=True, text=True).stdout or 0)
+                if dur >= dlzka - 0.1:
+                    return cesta
+        print("  trailer: strih zlyhal", g["appid"], r.stderr[-200:] if r.stderr else "")
+        return None
+    print("  trailer: hra nemá video", g["appid"])
+    return None
+
+
+HTML = r'''<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:AB;src:url(__F__/ArchivoBlack-Regular.ttf)}
+@font-face{font-family:DM;src:url(__F__/DMSans.ttf)}
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1920px;overflow:hidden;background:transparent;font-family:DM,sans-serif}
+.a{position:absolute}.ab{font-family:AB}
+.st{-webkit-text-stroke:14px #000;paint-order:stroke fill}
+</style></head><body><svg width="0" height="0" style="position:absolute"><defs>__SYM__</defs></svg><div id="s" class="a" style="inset:0;overflow:hidden"></div>
+<script>
+const V=__DATA__,S=document.getElementById("s");
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),eo=x=>1-Math.pow(1-cl(x),3),p=(t,a,d)=>cl((t-a)/d);
+const bk=x=>{x=cl(x);const c=2.2;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fs=t=>t.length>26?62:t.length>18?76:92;
+function hra(i,t,T){const g=V.items[i],u=g.img;
+ // trasenie pri dopade ceny
+ const sh=t>.2?Math.exp(-(t-.2)*9):0,sx=Math.sin(t*90)*26*sh,sy=Math.cos(t*77)*20*sh;
+ const z=1.18-.13*eo(t/.35)-.05*(t/T);
+ let h="";
+ if(!g.tr){h+=`<div class="a" style="inset:-80px;background:#000 url('${u}') center/cover;filter:blur(40px) brightness(.45)"></div>`;
+ h+=`<div class="a" style="left:${sx}px;top:${sy}px;width:1080px;height:1920px;transform:scale(${z})">`;
+ h+= g.v?`<div class="a" style="left:0;top:150px;width:1080px;height:1620px;background:url('${u}') center/cover"></div>`
+        :`<div class="a" style="left:0;top:560px;width:1080px;height:505px;background:url('${u}') center/cover"></div>`;
+ h+=`</div>`}
+ h+=`<div class="a" style="left:0;right:0;bottom:0;height:900px;background:linear-gradient(transparent,rgba(0,0,0,.92) 55%)"></div>`;
+ h+=`<div class="a" style="left:0;right:0;top:0;height:420px;background:linear-gradient(rgba(0,0,0,.75),transparent)"></div>`;
+ // meno hry
+ const nm=i===0?1:eo(p(t,0,.15));
+ h+=`<div class="a ab st" style="left:50px;right:50px;top:${1180+(1-nm)*30}px;opacity:${nm};color:#fff;font-size:${fs(g.t)}px;line-height:1.02;text-align:center">${esc(g.t)}</div>`;
+ // stará cena
+ h+=`<div class="a" style="left:0;right:0;top:${g.t.length>18?1395:1330}px;text-align:center;opacity:${nm}"><span class="ab" style="position:relative;font-size:70px;color:#cfc8b0">${g.o}<span class="a" style="left:-8px;top:48%;height:10px;width:${(i===0?1:p(t,.08,.15))*108}%;background:#e3261b;border-radius:6px"></span></span></div>`;
+ // nová cena - dopad
+ const t0=i===0?.04:.12,k=p(t,t0,.12),sc=t<t0?0:(1+2.2*(1-k))*(1+.03*Math.sin(t*10));
+ h+=`<div class="a ab st" style="left:${g.tr?sx:0}px;right:${g.tr?-sx:0}px;top:${(g.t.length>18?1480:1420)+(g.tr?sy:0)}px;text-align:center;font-size:250px;line-height:1;color:#ffd400;transform:scale(${sc});opacity:${cl(k*3)}">${g.n}</div>`;
+ // nálepka zľavy
+ const sp=bk(p(t,.42,.25));
+ h+=`<div class="a ab" style="right:40px;top:1040px;background:#e3261b;color:#fff;font-size:92px;padding:6px 26px;border-radius:14px;border:7px solid #000;transform:rotate(${8-(1-sp)*40}deg) scale(${sp});opacity:${cl(sp)}">−${g.d} %</div>`;
+ h+=hornaLista(i,T,t);return h}
+function hornaLista(i,T,t){// hook je hore stále, v 1. sekunde väčší
+ const big=i===0?1-eo(p(t,.9,.35)):0,f=86+40*big;
+ return `<div class="a" style="left:30px;right:30px;top:${110+50*big}px;display:flex;flex-direction:column;align-items:center;gap:22px"><div class="ab st" style="text-align:center;color:#fff;font-size:${f}px;line-height:1.05">${esc(V.hook)}</div><span style="font:800 40px DM;color:#000;background:#ffd400;padding:8px 22px;border-radius:999px">${i+1}/${V.items.length} · Steam · ${esc(V.dok)}</span></div>`;
+ return h}
+function koniec(t){const a=bk(p(t,0,.3)),b=eo(p(t,.25,.3));
+ let h=`<div class="a" style="inset:0;background:#ffd400"></div>`;
+ h+=`<div class="a ab" style="left:40px;right:40px;top:560px;text-align:center;color:#000;font-size:128px;line-height:1.05;transform:scale(${a});opacity:${cl(a)}">Ktorú<br>berieš?</div>`;
+ h+=`<div class="a ab" style="left:0;right:0;top:880px;text-align:center;font-size:150px;transform:translateY(${Math.sin(t*12)*14}px)">👇</div>`;
+ h+=`<div class="a" style="left:0;right:0;top:1130px;text-align:center;opacity:${b}"><span class="ab" style="font-size:72px;color:#fff;background:#000;padding:16px 40px;border-radius:20px">skrbloot.sk</span></div>`;
+ h+=`<svg class="a" style="left:400px;top:1330px;width:280px;height:322px;transform:rotate(${Math.sin(t*6)*6}deg)"><use href="#sk"/></svg>`;
+ h+=`<div class="a" style="left:0;right:0;top:1790px;text-align:center;font:500 30px DM;color:#5c5440">${esc(V.foot)}</div>`;return h}
+window.draw=(sc,t,T)=>{S.innerHTML=sc==="k"?koniec(t):hra(+sc,t,T)};
+window.ready=Promise.all([document.fonts.ready,...V.items.map(g=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=g.img}))]);
+</script></body></html>'''
+
+
+def render(V, cesta, priecinok):
+    from playwright.sync_api import sync_playwright
+    html = HTML.replace("__SYM__", open(os.path.join(KOREN, "mascot.svgsym"), encoding="utf-8").read()) \
+               .replace("__F__", "file://" + os.path.join(KOREN, "fonts")) \
+               .replace("__DATA__", json.dumps(V, ensure_ascii=False))
+    stranka = os.path.join(priecinok, "_v.html")
+    open(stranka, "w", encoding="utf-8").write(html)
+    sceny = [(str(i), 1.9 if i == 0 else 1.7) for i in range(len(V["items"]))] + [("k", 1.6)]
+    casti = []
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(executable_path=os.environ.get("CHROME") or None,
+                               args=["--allow-file-access-from-files"])
+        pg = b.new_page(viewport={"width": 1080, "height": 1920})
+        pg.goto("file://" + stranka)
+        pg.evaluate("window.ready")
+        pg.wait_for_timeout(300)
+        for i, (sc, dur) in enumerate(sceny):
+            tmp, hot = os.path.join(OUT, f"_s{i}.tmp.mp4"), os.path.join(OUT, f"_s{i}.mp4")
+            tr = V["items"][int(sc)].get("tr") if sc != "k" else None
+            vstup = ["-i", tr, "-f", "image2pipe", "-framerate", "30", "-c:v", "png", "-i", "-",
+                     "-filter_complex", "[0:v][1:v]overlay=0:0:shortest=1,format=yuv420p"] if tr else \
+                    ["-f", "image2pipe", "-framerate", "30", "-c:v", "mjpeg", "-i", "-"]
+            ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error"] + vstup +
+                                  ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                                   "-pix_fmt", "yuv420p", "-r", "30", "-f", "mp4", tmp], stdin=subprocess.PIPE)
+            for f in range(int(dur * 30)):
+                pg.evaluate(f"draw('{sc}',{f / 30},{dur})")
+                ff.stdin.write(pg.screenshot(type="png", omit_background=True) if tr else
+                               pg.screenshot(type="jpeg", quality=92))
+            ff.stdin.close()
+            if ff.wait() != 0:
+                sys.exit("ffmpeg zlyhal")
+            os.replace(tmp, hot)
+            casti.append(hot)
+        b.close()
+    zoznam = os.path.join(OUT, "_list.txt")
+    open(zoznam, "w").write("".join(f"file '{os.path.basename(c)}'\n" for c in casti))
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", zoznam,
+                    "-c", "copy", "-movflags", "+faststart", cesta], check=True)
+    for c in casti + [zoznam]:
+        os.remove(c)
+
+
+def main():
+    hook, hry, popis, tagy = format_dna()
+    os.makedirs(OUT, exist_ok=True)
+    img = os.path.join(OUT, "_img")
+    os.makedirs(img, exist_ok=True)
+    items = []
+    for g in hry:
+        sub, zvisly = stiahni_obal(g, img)
+        if sub:
+            items.append({"t": kratke_meno(g["t"]), "img": sub, "v": zvisly,
+                          "o": eur(g["o"]), "n": eur(g["n"]), "d": g["d"],
+                          "tr": trailer(g, img, 1.95) if os.environ.get("BEZ_TRAILERA") != "1" else None})
+    if len(items) < 3:
+        sys.exit("Nepodarilo sa stiahnuť obrázky.")
+    V = {"hook": hook, "items": items, "dok": "do 4. 1." if DNES <= datetime.date(2027, 1, 4) and DNES >= datetime.date(2026, 12, 18) else "teraz",
+         "foot": f"Ceny k {DNES.day}. {DNES.month}. {DNES.year} · môžu sa zmeniť"}
+    print("Formát:", hook, "|", ", ".join(i["t"] for i in items))
+    video = os.path.join(OUT, f"skrbloot_{DNES.isoformat()}.mp4")
+    render(V, video, img)
+    text = (f"{popis}\nOverené ceny nájdeš na skrbloot.sk\n"
+            f"{' '.join(dict.fromkeys(tagy + ['#hry', '#gaming', '#slovensko', '#skrbloot']))}")
+    open(os.path.join(OUT, "popis.txt"), "w", encoding="utf-8").write(text)
+    print("Hotovo:", video, os.path.getsize(video) // 1024, "kB")
+    hook_url = os.environ.get("DISCORD_WEBHOOK_VIDEO")
+    if hook_url:
+        from video import posli_discord
+        posli_discord(hook_url, video, "🎬 **Dnešné video je hotové!** Stiahni, pridaj trendovú hudbu a zverejni 18:00-20:00.\n"
+                      "Popis na skopírovanie:\n```\n" + text + "\n```")
+        print("Poslané na Discord.")
+        try:
+            import stories
+            obrazky = stories.vyrob()
+            if obrazky:
+                posli_discord(hook_url, obrazky, "📸 **Dnešné Stories na Instagram** - ulož si obrázky a pridaj ich do Stories "
+                              "(pridaj nálepku s odkazom na skrbloot.sk).")
+        except Exception as e:
+            print("Stories sa nepodarili:", e)
+
+
+if __name__ == "__main__":
+    main()

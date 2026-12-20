@@ -1,0 +1,32 @@
+name: Skrbloot video TEST (nový štýl)
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/video-test.yml"]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Nástroje
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q playwright
+          python -m playwright install --with-deps chromium
+      - name: Video
+        env:
+          TEST_HRY: "1238840,203160,433340,218620"
+        run: python video/video2.py
+      - name: Na stiahnutie
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp out/skrbloot_*.mp4 out/skrbloot_test.mp4
+          gh release view video-test >/dev/null 2>&1 || gh release create video-test --title "Test videa" --notes "Testy nového štýlu."
+          gh release upload video-test out/skrbloot_test.mp4 --clobber
