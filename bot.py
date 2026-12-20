@@ -141,6 +141,9 @@ def epic_zadarmo():
                     "t": h.get("title"),
                     "kde": "Epic Games Store",
                     "do": kon.date().isoformat(),
+                    "konci": kon.isoformat().replace("+00:00", "Z"),   # presný koniec (UTC), web ukáže čas a odpočet
+                    "img": next((k.get("url") for typ in ("OfferImageWide", "DieselStoreFrontWide", "Thumbnail")
+                                 for k in (h.get("keyImages") or []) if k.get("type") == typ and k.get("url")), ""),
                     "url": f"https://store.epicgames.com/p/{slug}" if slug else "https://store.epicgames.com/free-games",
                 })
     return vystup
