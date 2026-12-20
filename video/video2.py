@@ -106,18 +106,51 @@ def trailer(g, kam, dlzka):
         if not url:
             continue
         cesta = os.path.join(kam, f"{g['appid']}_t.mp4")
-        for start in (22, 14, 6):          # stred traileru = akcia, nie logá
-            r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-i", url, "-t", f"{dlzka:.2f}",
-                                "-an", "-vf", "scale=-2:1920,crop=1080:1920,fps=30,eq=saturation=1.15:contrast=1.05",
-                                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", cesta],
-                               capture_output=True, timeout=120)
-            if r.returncode == 0 and os.path.exists(cesta) and os.path.getsize(cesta) > 50000:
-                dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
-                                            cesta], capture_output=True, text=True).stdout or 0)
-                if dur >= dlzka - 0.1:
-                    return cesta
-        print("  trailer: strih zlyhal", g["appid"], r.stderr[-200:] if r.stderr else "")
-        return None
+        dlhy = os.path.join(kam, f"{g['appid']}_dlhy.mp4")
+        try:
+            celk = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", url],
+                                        capture_output=True, text=True, timeout=60).stdout.strip() or 60)
+        except Exception:
+            celk = 60
+        zac = max(4, celk * 0.2)
+        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{zac:.1f}", "-i", url, "-t", "14", "-an",
+                            "-vf", "scale=-2:1920,crop=1080:1920,fps=30,eq=saturation=1.15:contrast=1.05",
+                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", dlhy],
+                           capture_output=True, timeout=180)
+        if r.returncode != 0 or not os.path.exists(dlhy):
+            print("  trailer: sťahovanie zlyhalo", g["appid"], r.stderr[-200:])
+            continue
+        # malé šedé snímky -> jas a pohyb každej snímky
+        W, H = 27, 48
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", dlhy, "-vf", f"scale={W}:{H},format=gray",
+                              "-f", "rawvideo", "-"], capture_output=True).stdout
+        n = len(raw) // (W * H)
+        if n < 70:
+            continue
+        fr = [raw[i * W * H:(i + 1) * W * H] for i in range(n)]
+        jas = [sum(f) / (W * H) for f in fr]
+        poh = [0] + [sum(abs(x - y) for x, y in zip(fr[i], fr[i - 1])) / (W * H) for i in range(1, n)]
+        okno = int(dlzka * 30) + 1
+        best, bi = -1, None
+        for i in range(0, n - okno, 3):
+            j = jas[i:i + okno]
+            if min(j) < 28:                 # žiadne prechody do čiernej
+                continue
+            m = poh[i + 1:i + okno]
+            if max(m) > 60:                 # žiadny tvrdý strih uprostred
+                continue
+            skore = sum(m) + sum(j) / okno * 0.5
+            if skore > best:
+                best, bi = skore, i
+        if bi is None:
+            print("  trailer: žiadny svetlý úsek", g["appid"])
+            continue
+        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{bi / 30:.3f}", "-i", dlhy, "-t", f"{dlzka:.2f}",
+                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", cesta],
+                           capture_output=True)
+        if r.returncode == 0 and os.path.getsize(cesta) > 50000:
+            print(f"  trailer: {g['appid']} úsek od {zac + bi / 30:.1f} s")
+            return cesta
     print("  trailer: hra nemá video", g["appid"])
     return None
 
