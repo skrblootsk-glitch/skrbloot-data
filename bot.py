@@ -279,6 +279,16 @@ def main():
             xu += cernyrytir.spracuj(DNES)
         except Exception as e:
             print("  ! ČernýRytíř:", e)
+        try:   # eshop.EVOLVEO.sk (eHUB) - herné príslušenstvo, len pre skrbloot.sk
+            import evolveo
+            xu += evolveo.spracuj(DNES)
+        except Exception as e:
+            print("  ! EVOLVEO:", e)
+        try:   # Windows a Office kľúče (Dognet) - samostatný súbor data/softver.json pre /windows-office-kluc
+            import softver
+            softver.spracuj(DNES)
+        except Exception as e:
+            print("  ! Softvér:", e)
         json.dump({"aktualizovane": TERAZ.isoformat(timespec="minutes"), "produkty": obchod + xu},
                   open("data/shop.json", "w"), ensure_ascii=False, separators=(",", ":"))
     except Exception as e:
