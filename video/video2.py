@@ -200,10 +200,10 @@ function hra(i,t,T){const g=V.items[i],u=g.img;
  // stará cena
  h+=`<div class="a" style="left:0;right:0;top:${g.t.length>18?1395:1330}px;text-align:center;opacity:${nm}"><span class="ab" style="position:relative;font-size:70px;color:#cfc8b0">${g.o}<span class="a" style="left:-8px;top:48%;height:10px;width:${(i===0?1:p(t,.08,.15))*108}%;background:#e3261b;border-radius:6px"></span></span></div>`;
  // nová cena - dopad
- const t0=i===0?.04:.12,k=p(t,t0,.12),sc=t<t0?0:(1+2.2*(1-k))*(1+.03*Math.sin(t*10));
- h+=`<div class="a ab st" style="left:${g.tr?sx:0}px;right:${g.tr?-sx:0}px;top:${(g.t.length>18?1480:1420)+(g.tr?sy:0)}px;text-align:center;font-size:250px;line-height:1;color:#ffd400;transform:scale(${sc});opacity:${cl(k*3)}">${g.n}</div>`;
+ const t0=i===0?0:.12,k=i===0?eo(p(t,0,.25)):p(t,t0,.12),sc=i===0?(1.12-.12*k)*(1+.03*Math.sin(t*10)):t<t0?0:(1+2.2*(1-k))*(1+.03*Math.sin(t*10));
+ h+=`<div class="a ab st" style="left:${g.tr?sx:0}px;right:${g.tr?-sx:0}px;top:${(g.t.length>18?1480:1420)+(g.tr?sy:0)}px;text-align:center;font-size:250px;line-height:1;color:#ffd400;transform:scale(${sc});opacity:${i===0?1:cl(k*3)}">${g.n}</div>`;
  // nálepka zľavy
- const sp=bk(p(t,.42,.25));
+ const sp=i===0?1:bk(p(t,.42,.25));
  h+=`<div class="a ab" style="right:40px;top:1040px;background:#e3261b;color:#fff;font-size:92px;padding:6px 26px;border-radius:14px;border:7px solid #000;transform:rotate(${8-(1-sp)*40}deg) scale(${sp});opacity:${cl(sp)}">−${g.d} %</div>`;
  h+=hornaLista(i,T,t);return h}
 function hornaLista(i,T,t){// hook je hore stále, v 1. sekunde väčší
