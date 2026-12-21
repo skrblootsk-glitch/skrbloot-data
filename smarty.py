@@ -9,6 +9,11 @@ import xml.etree.ElementTree as ET
 FEED = os.environ.get("SMARTY_FEED") or \
     "https://app.dotidot.io/data_feed_exports/11154.xml?token=b7ea114e6f6007a1"
 AFF = "https://ehub.cz/system/scripts/click.php?a_aid=1ea9c589&a_bid=363310dd&desturl="
+# Smarty.cz (eHUB, schválené 21. 12. 2026): rovnaké ID produktov ako Smarty.sk, ceny v Kč
+FEED_CZ = os.environ.get("SMARTY_CZ_FEED") or \
+    "https://app.dotidot.io/data_feed_exports/11153.xml?token=56a1a1393a3374fd"
+AFF_CZ = "https://ehub.cz/system/scripts/click.php?a_aid=1ea9c589&a_bid=1651aa06&desturl="
+NA_SKLADE_CZ = re.compile(r"^(Skladem|K dodání ihned)", re.I)
 UA = {"User-Agent": "Mozilla/5.0 (Skrbloot bot; +https://skrbloot.sk)"}
 
 HRY = {  # kategória vo feede -> (platforma, formát)
@@ -41,8 +46,8 @@ def platforma(nazov):
     return "PC"
 
 
-def nacitaj_feed():
-    req = urllib.request.Request(FEED, headers=UA)
+def nacitaj_feed(url=None):
+    req = urllib.request.Request(url or FEED, headers=UA)
     with urllib.request.urlopen(req, timeout=300) as r:
         for _, el in ET.iterparse(r, events=("end",)):
             if el.tag != "SHOPITEM":
@@ -75,12 +80,50 @@ def zarad(x):
     return None
 
 
+def ceny_cz(dnes, od30):
+    """Smarty.cz: {id: {"n": cena Kč, "o": pôvodná, "d": zľava %, "u": affiliate odkaz, "h": história}}.
+    Ak feed zlyhá, vráti {} a český web ukáže Smarty.sk ako doteraz."""
+    cesta = "data/smarty_cz_hist.json"
+    hist = json.load(open(cesta)) if os.path.exists(cesta) else {}
+    out = {}
+    try:
+        for x in nacitaj_feed(FEED_CZ):
+            if x["typ"] != "new" or not NA_SKLADE_CZ.match(x["sklad"]) or not x["id"].isdigit():
+                continue
+            if not x["url"].startswith("https://www.smarty.cz/"):
+                continue
+            try:
+                n = int(round(float(x["n"].replace(",", "."))))
+            except ValueError:
+                continue
+            if n <= 0:
+                continue
+            h = hist.setdefault(x["id"], [])
+            if h and h[-1][0] == dnes:
+                h[-1][1] = n
+            else:
+                h.append([dnes, n])
+            hist[x["id"]] = h[-90:]
+            pred = [c for d, c in h[:-1] if d >= od30]
+            ref = max(pred) if pred else n
+            d = round((ref - n) / ref * 100) if ref > n else 0
+            out[x["id"]] = {"n": n, "o": ref if d >= 5 else n, "d": d if d >= 5 else 0,
+                            "u": AFF_CZ + urllib.parse.quote(x["url"], safe=""), "h": h[-60:]}
+    except Exception as e:
+        print("Smarty.cz feed zlyhal:", e)
+        return {}
+    json.dump({k: v for k, v in hist.items() if k in out}, open(cesta, "w"), separators=(",", ":"))
+    print(f"Smarty.cz: {len(out)} produktov na sklade")
+    return out
+
+
 def spracuj(dnes):
     """Stiahne feed, aktualizuje históriu a vráti zoznam produktov pre web."""
     cesta = "data/smarty_hist.json"
     hist = json.load(open(cesta)) if os.path.exists(cesta) else {}
     od30 = (datetime.date.fromisoformat(dnes) - datetime.timedelta(days=30)).isoformat()
     vsetky = []
+    cz = ceny_cz(dnes, od30)
     for x in nacitaj_feed():
         if x["typ"] != "new" or not NA_SKLADE.match(x["sklad"]):
             continue
@@ -109,6 +152,8 @@ def spracuj(dnes):
             "min": min(c for _, c in h), "hist": h[-60:], "img": x["img"],
             "url": AFF + urllib.parse.quote(x["url"], safe=""),
         })
+        if x["id"] in cz:
+            vsetky[-1]["czs"] = cz[x["id"]]
 
     # zľavnené berieme všetky, ostatné len výber (novšie produkty = vyššie ID)
     zlavy = [v for v in vsetky if v["d"]]
@@ -126,9 +171,10 @@ def spracuj(dnes):
     hist = {k: v for k, v in hist.items() if k in aktivne}
     json.dump(hist, open(cesta, "w"), separators=(",", ":"))
     # katalóg všetkých hier na sklade pre stránky /cena/<nazov>-<sid> na webe
-    kat = {v["sid"]: [v["t"], v["p"], v["url"], v["img"], v["n"], v["f"]] for v in vsetky if v["cat"] == "h"}
+    kat = {v["sid"]: [v["t"], v["p"], v["url"], v["img"], v["n"], v["f"]] + ([v["czs"]["n"], v["czs"]["u"]] if "czs" in v else [])
+           for v in vsetky if v["cat"] == "h"}
     json.dump({"aktualizovane": dnes, "hry": kat}, open("data/smarty_hry.json", "w"),
               ensure_ascii=False, separators=(",", ":"))
-    print(f"Smarty: {len(vsetky)} herných produktov na sklade, so zľavou {len(zlavy)}, "
+    print(f"Smarty: {len(vsetky)} herných produktov na sklade (z toho {sum(1 for v in vsetky if 'czs' in v)} aj na Smarty.cz), so zľavou {len(zlavy)}, "
           f"na web {len(zlavy) + len(vyber)}, v katalógu hier {len(kat)}")
     return zlavy + vyber
