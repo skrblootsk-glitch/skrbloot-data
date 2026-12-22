@@ -292,7 +292,7 @@ def main():
     print("Sledovaných hier:", len(chcem))
     proc = subprocess.Popen(["curl", "-sS", "--fail", "--compressed", "--max-time", "1500", URL],
                             stdout=subprocess.PIPE)
-    vysledok, buf, n = {}, "", 0
+    vysledok, darceky, buf, n = {}, {}, "", 0
     kredity = {}
     konzoly = {}
     temy = {}
@@ -318,10 +318,10 @@ def main():
             if not r or r[0] not in chcem:
                 continue
             sid, cena, cesta, nazov, typ = r
-            # kľúč je pre ľudí jednoduchší a istejší než Steam darček: prednosť dostane, keď je drahší najviac o 10 %
-            vaha = lambda c, t: c * (1.1 if t == "g" else 1)
-            if sid not in vysledok or vaha(cena, typ) < vaha(vysledok[sid][0], vysledok[sid][3]):
-                vysledok[sid] = [cena, cesta, nazov[:90], typ]
+            # hlavná cena je vždy z kľúča; Steam darček (Altergift) ide zvlášť, na webe je len ako ďalšia možnosť
+            kam = darceky if typ == "g" else vysledok
+            if sid not in kam or cena < kam[sid][0]:
+                kam[sid] = [cena, cesta, nazov[:90], typ]
     if proc.wait() != 0 or n < 10000:
         sys.exit(f"Feed sa nepodarilo stiahnuť celý (položiek {n}) - kinguin.json nemením.")
     # predplatné, ktoré vychádza na mesiac výrazne drahšie ako iná dĺžka tej istej služby, vyhodíme
@@ -349,9 +349,9 @@ def main():
         vyber = sorted((x for x in temy.values() if x["tema"] == t), key=lambda x: (-x["d"], -min(x["ks"], 100), x["n"]))[:30]
         tem_out[t] = sorted(({k: v for k, v in x.items() if k not in ("tema", "ks")} for x in vyber), key=lambda x: x["n"])
     print("Témy:", {t: len(v) for t, v in tem_out.items()})
-    print(f"Položiek vo feede: {n}, hier s cenou: {len(vysledok)}, kreditov a predplatného: {len(obchod)}")
+    print(f"Položiek vo feede: {n}, hier s kľúčom: {len(vysledok)}, s darčekom: {len(darceky)}, kreditov a predplatného: {len(obchod)}")
     json.dump({"aktualizovane": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="minutes"),
-               "hry": vysledok, "obchod": obchod, "temy": tem_out}, open(VYSTUP, "w"), ensure_ascii=False, separators=(",", ":"))
+               "hry": vysledok, "darceky": darceky, "obchod": obchod, "temy": tem_out}, open(VYSTUP, "w"), ensure_ascii=False, separators=(",", ":"))
 
 
 if __name__ == "__main__":

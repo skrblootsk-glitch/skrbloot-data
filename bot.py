@@ -347,13 +347,19 @@ def main():
 
     # najlacnejší kľúč na Kinguine (kinguin.py ho zisťuje z feedu 4x denne)
     try:
-        kg = json.load(open("data/kinguin.json"))["hry"] if os.path.exists("data/kinguin.json") else {}
+        kdata = json.load(open("data/kinguin.json")) if os.path.exists("data/kinguin.json") else {}
+        kg = {a: k for a, k in kdata.get("hry", {}).items() if len(k) < 4 or k[3] != "g"}
+        darc = {**{a: k for a, k in kdata.get("hry", {}).items() if len(k) > 3 and k[3] == "g"}, **kdata.get("darceky", {})}
         for d in deals:
             k = kg.get(str(d["appid"]))
             # nezmyselné ponuky (drahšie ako plná cena na Steame) neukazujeme
             if k and k[0] <= max(d["o"], d["n"]) * 1.3 and kg_ok(d["t"], k[2]):
-                d["kg"] = [k[0], k[1], k[3] if len(k) > 3 else "k"]
-        print(f"Kinguin: cena kľúča pri {sum(1 for d in deals if 'kg' in d)} hrách")
+                d["kg"] = [k[0], k[1], "k"]
+            # Steam darček (kd) len keď je lacnejší ako Steam aj kľúč; nikdy nie je hlavná cena
+            z = darc.get(str(d["appid"]))
+            if z and z[0] < min(d["n"], d["kg"][0] if "kg" in d else 9e9) - .005 and kg_ok(d["t"], z[2]):
+                d["kd"] = [z[0], z[1]]
+        print(f"Kinguin: cena kľúča pri {sum(1 for d in deals if 'kg' in d)} hrách, lacnejší darček pri {sum(1 for d in deals if 'kd' in d)}")
     except Exception as e:
         print("  ! Kinguin ceny:", e)
 

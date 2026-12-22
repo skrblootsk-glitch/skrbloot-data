@@ -60,7 +60,8 @@ def ceny_steam(appids):
 def ceny_kinguin():
     """appid -> [cena s poplatkom, "id/slug", názov, typ] z dát, ktoré pripravil kinguin.py."""
     try:
-        return json.load(open("data/kinguin.json", encoding="utf-8")).get("hry", {})
+        return {a: k for a, k in json.load(open("data/kinguin.json", encoding="utf-8")).get("hry", {}).items()
+                if len(k) < 4 or k[3] != "g"}      # len kľúče, nie Steam darčeky
     except Exception as e:
         print("Kinguin ceny pre stráženie:", e); return {}
 
