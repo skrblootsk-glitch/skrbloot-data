@@ -32,34 +32,37 @@ function hra(i,t,T){const g=V.items[i],u=g.img,r=t-H,od=r>=0;
   h+=`<div class="a" style="inset:-80px;background:#000 url('${u}') center/cover;filter:blur(40px) brightness(.45)"></div>`;
   h+= g.v?`<div class="a" style="left:0;top:0;width:1080px;height:1620px;background:url('${u}') center/cover;transform:scale(${z})"></div>`
          :`<div class="a" style="left:0;top:340px;width:1080px;height:505px;background:url('${u}') center/cover;transform:scale(${z})"></div>`}
- h+=`<div class="a" style="left:0;right:0;top:0;height:520px;background:linear-gradient(rgba(0,0,0,.8),transparent)"></div>`;
- h+=`<div class="a" style="left:0;right:0;bottom:0;height:1240px;background:linear-gradient(transparent,rgba(0,0,0,.88) 45%)"></div>`;
+ h+=`<div class="a" style="left:0;right:0;top:0;height:460px;background:linear-gradient(rgba(0,0,0,.6),transparent)"></div>`;
+ h+=`<div class="a" style="left:0;right:0;bottom:0;height:1150px;background:linear-gradient(transparent,rgba(0,0,0,.8) 45%)"></div>`;
  // záblesk pri odhalení
  if(od&&r<.18)h+=`<div class="a" style="inset:0;background:#fff;opacity:${.55*(1-r/.18)}"></div>`;
  // otázka hore + postup
  h+=`<div class="a ab st" style="left:30px;right:30px;top:170px;text-align:center;color:#fff;font-size:118px;line-height:1">Uhádneš cenu?</div>`;
- h+=`<div class="a" style="left:0;right:0;top:318px;display:flex;justify-content:center;gap:18px">`;
+ h+=`<div class="a" style="left:0;right:0;top:318px;display:flex;justify-content:center;align-items:center;gap:18px">`;
  V.items.forEach((x,k)=>{const hot=k<i||k===i&&od;h+=`<span class="ab" style="width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:42px;border:6px solid #000;background:${hot?"#ffd400":k===i?"#fff":"rgba(255,255,255,.35)"};color:#000">${k+1}</span>`});
+ if(i<2)h+=`<span style="font:800 40px DM;color:#fff;background:rgba(0,0,0,.7);padding:12px 24px;border-radius:14px">👈 ${esc(V.lak)}</span>`;
  h+=`</div>`;
- if(V.items.length===3&&i<2){const o=i===0?1:1;h+=`<div class="a" style="left:0;right:0;top:420px;text-align:center;opacity:${o}"><span style="font:700 42px DM;color:#fff;background:rgba(0,0,0,.65);padding:10px 26px;border-radius:14px">${esc(V.lak)}</span></div>`}
+ // obal hry, aby ju človek hneď spoznal
+ if(g.v&&g.img){const q=i===0?1:bk(p(t,0,.25)),w=280,vy=420;
+  h+=`<div class="a" style="left:${(1080-w)/2}px;top:432px;width:${w}px;height:${vy}px;border-radius:20px;border:8px solid #fff;box-shadow:0 14px 50px rgba(0,0,0,.6);background:#222 url('${u}') center/cover;transform:rotate(${-3+2*Math.sin(t*2.6)}deg) scale(${q*(1+.03*Math.sin(t*3))});opacity:${cl(q*2)}"></div>`}
  // meno hry
  const nm=i===0?1:eo(p(t,0,.18));
- h+=`<div class="a ab st" style="left:50px;right:50px;bottom:${1920-905}px;opacity:${nm};transform:translateY(${(1-nm)*30}px);color:#fff;font-size:${fs(g.t)}px;line-height:1.04;text-align:center">${esc(g.t)}</div>`;
+ h+=`<div class="a ab st" style="left:50px;right:50px;bottom:${1920-985}px;opacity:${nm};transform:translateY(${(1-nm)*30}px);color:#fff;font-size:${fs(g.t)}px;line-height:1.04;text-align:center">${esc(g.t)}</div>`;
  // odpočet
  const zb=cl(1-t/H),W=800;
- if(!od)h+=`<div class="a" style="left:140px;top:935px;width:${W}px;height:26px;border-radius:13px;background:rgba(255,255,255,.25);border:4px solid #000;overflow:hidden"><div style="width:${zb*100}%;height:100%;background:${zb<.34?"#e3261b":"#ffd400"}"></div></div>`;
+ if(!od)h+=`<div class="a" style="left:140px;top:1005px;width:${W}px;height:26px;border-radius:13px;background:rgba(255,255,255,.25);border:4px solid #000;overflow:hidden"><div style="width:${zb*100}%;height:100%;background:${zb<.34?"#e3261b":"#ffd400"}"></div></div>`;
  // možnosti
- g.m.forEach((c,k)=>{const ok=k===g.ok,y=990+k*150,ins=i===0?1:bk(p(t,.05+k*.07,.22));
+ g.m.forEach((c,k)=>{const ok=k===g.ok,y=1056+k*150,ins=i===0?1:bk(p(t,.05+k*.07,.22));
   let sc=ins,op=cl(ins*2),bg="rgba(20,18,13,.92)",fg="#fff",bo="#fff",x=0,yy=y;
   if(od){if(ok){const q=eo(p(r,0,.28));sc=1+.16*Math.sin(Math.PI*cl(r/.3))+.06*q;bg="#ffd400";fg="#000";bo="#000";x=sx;yy=y+sy}else{op=.32}}
   h+=`<div class="a ab" style="left:140px;top:${yy}px;width:${W}px;height:130px;border-radius:26px;border:7px solid ${bo};background:${bg};color:${fg};opacity:${op};transform:translateX(${x}px) scale(${sc});display:flex;align-items:center;padding:0 34px;font-size:78px;z-index:${ok?2:1}"><span style="font-size:52px;width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${od&&ok?"#000":"#ffd400"};color:${od&&ok?"#ffd400":"#000"}">${"ABC"[k]}</span><span style="flex:1;text-align:center;padding-right:76px;white-space:nowrap">${c}</span></div>`});
  // po odhalení: stará cena a zľava
- if(od){const q=bk(p(r,.12,.25)),yk=990+g.ok*150;
+ if(od){const q=bk(p(r,.12,.25)),yk=1056+g.ok*150;
   h+=`<div class="a ab" style="right:60px;top:${g.ok===0?yk+88:yk-74}px;z-index:5;background:#e3261b;color:#fff;font-size:74px;padding:4px 22px;border-radius:14px;border:7px solid #000;transform:rotate(${7-(1-q)*40}deg) scale(${q});opacity:${cl(q)}">−${g.d} %</div>`;
-  h+=`<div class="a" style="left:0;right:0;top:918px;text-align:center;opacity:${eo(p(r,.1,.2))}"><span style="font:800 44px DM;color:#fff">na Steame ${esc(V.dok)}, bežne <span style="position:relative;white-space:nowrap">${g.o}<i class="a" style="left:-4px;right:-4px;top:52%;height:6px;background:#e3261b;transform:rotate(-4deg)"></i></span></span></div>`}
+  h+=`<div class="a" style="left:0;right:0;top:988px;text-align:center;opacity:${eo(p(r,.1,.2))}"><span style="font:800 44px DM;color:#fff">na Steame ${esc(V.dok)}, bežne <span style="position:relative;white-space:nowrap">${g.o}<i class="a" style="left:-4px;right:-4px;top:52%;height:6px;background:#e3261b;transform:rotate(-4deg)"></i></span></span></div>`}
  // maskot sa teší pri odhalení
  const my=od?-Math.abs(Math.sin(r*11))*46*Math.exp(-r*1.6):0;
- h+=`<svg class="a" style="left:96px;top:${322+my}px;width:140px;height:161px;transform:rotate(${Math.sin(t*(od?16:5))*(od?9:4)}deg)"><use href="#sk"/></svg>`;
+ h+=`<svg class="a" style="left:84px;top:${690+my}px;width:180px;height:207px;transform:rotate(${Math.sin(t*(od?16:5))*(od?9:4)}deg)"><use href="#sk"/></svg>`;
  return h}
 function koniec(t){const a=bk(p(t,0,.25));
  let h=`<div class="a" style="inset:0;background:#ffd400"></div>`;
@@ -101,8 +104,8 @@ def vyber(rnd, kolko=3):
     k = [g for g in V2.STEAM if g.get("appid") and g.get("rev_n", 0) >= 20000 and g.get("rev_pct", 0) >= 80
          and g["d"] >= 65 and 0.9 <= g["n"] <= 15 and g["appid"] not in nedavno]
     # najviac zaujme veľká a známa hra za smiešnu cenu
-    k.sort(key=lambda g: -(math.log10(g["rev_n"]) - 3.5) * (g["o"] - g["n"]))
-    k = k[:14]
+    k.sort(key=lambda g: -(math.log10(g["rev_n"]) - 3.5) ** 2 * (g["o"] - g["n"]) ** .5)
+    k = k[:12]
     rnd.shuffle(k)
     von, ceny = [], set()
     for g in k:                              # rôzne ceny, nech sa odpoveď neopakuje
@@ -163,6 +166,7 @@ def vyrob(video, img):
     if len(hry) < 3:
         return None
     hry.sort(key=lambda x: x[0]["d"] * x[0]["o"])      # najprekvapivejšia hra ide posledná
+    hry[:2] = sorted(hry[:2], key=lambda x: -x[0]["rev_n"])   # a začína sa tou známejšou z ostatných dvoch
     vzory = ["stred", "vysoka"]
     rnd.shuffle(vzory)
     vzory.append("nizka")
@@ -173,7 +177,7 @@ def vyrob(video, img):
                       "m": [V2.eur(c) for c in m], "ok": m.index(g["n"])})
     D = V2.DNES
     zima = V2.datetime.date(2026, 12, 18) <= D <= V2.datetime.date(2027, 1, 4)
-    V = {"items": items, "dok": "do 4. 1." if zima else "teraz", "lak": "Tretia je najťažšia",
+    V = {"items": items, "dok": "do 4. 1." if zima else "teraz", "lak": "tretia je najťažšia",
          "foot": f"Ceny k {D.day}. {D.month}. {D.year} · môžu sa zmeniť"}
     print("Kvíz:", ", ".join(f"{i['t']} {i['m']} ok={i['ok']}" for i in items))
     T = HADAJ + ODHAL

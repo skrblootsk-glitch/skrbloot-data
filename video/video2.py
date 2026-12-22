@@ -34,15 +34,16 @@ STEAM = nacitaj("deals.json", "zlavy")
 # pamäť použitých hier {appid: dátum}; workflow ju drží v GitHub Release "video"
 POUZITE_SUBOR = os.path.join(OUT, "pouzite.json")
 try:
-    POUZITE = json.load(open(POUZITE_SUBOR, encoding="utf-8"))
+    # opakovaný beh v ten istý deň nahrádza dnešné video, preto sa dnešné hry nerátajú ako použité
+    POUZITE = {a: d for a, d in json.load(open(POUZITE_SUBOR, encoding="utf-8")).items() if d != DNES.isoformat()}
 except Exception:
     POUZITE = {}
 
 
 def kratke_meno(t):
-    for z in ("™", "®", " Game of the Year Edition", " Game of the Year", " GOTY Edition", " Definitive Edition"):
+    for z in ("™", "®", " Game of the Year Edition", " Game of the Year", " GOTY Edition", " Definitive Edition", ": 2026 Edition"):
         t = t.replace(z, "")
-    return t.strip()
+    return t.strip().rstrip("-:–, ").strip()
 
 
 def format_dna():
@@ -141,7 +142,13 @@ def trailer(g, kam, dlzka, strihy=False):
         if n < 70:
             continue
         fr = [raw[i * W * H:(i + 1) * W * H] for i in range(n)]
-        jas = [sum(f) / (W * H) for f in fr]
+        # čierne pásy hore a dole (filmový formát) sa vo výslednom klipe orežú
+        riad = [max(max(f[y * W:(y + 1) * W]) for f in fr[::5]) for y in range(H)]
+        pas = 0
+        while pas < H // 5 and riad[pas] < 24 and riad[H - 1 - pas] < 24:
+            pas += 1
+        orez = 1 - 2 * (pas + (0.6 if pas else 0)) / H
+        jas = [sum(f) / (W * H) / orez for f in fr]
         poh = [0] + [sum(abs(x - y) for x, y in zip(fr[i], fr[i - 1])) / (W * H) for i in range(1, n)]
         okno = int(dlzka * 30) + 1
         best, bi = -1, None
@@ -152,17 +159,28 @@ def trailer(g, kam, dlzka, strihy=False):
             m = poh[i + 1:i + okno]
             if not strihy and max(m) > 60:  # žiadny tvrdý strih uprostred
                 continue
-            skore = sum(m) + sum(j) / okno * 0.5
+            if strihy:                      # kvíz: hlavne svetlý a pestrý záber, prvá pol sekunda najviac
+                skore = min(sum(m) / len(m), 14) * 2 + sum(j) / okno + sum(j[:15]) / 15 - (60 if min(j[:15]) < 45 else 0)
+            else:
+                skore = sum(m) + sum(j) / okno * 0.5
             if skore > best:
                 best, bi = skore, i
         if bi is None:
             print("  trailer: žiadny svetlý úsek", g["appid"])
             continue
-        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{bi / 30:.3f}", "-i", dlhy, "-t", f"{dlzka:.2f}",
-                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", cesta],
+        filt = []
+        if pas:
+            h = int(1920 * orez) // 2 * 2
+            w = int(h * 1080 / 1920) // 2 * 2
+            filt.append(f"crop={w}:{h},scale=1080:1920:flags=lanczos")
+        priem = sum(jas[bi:bi + okno]) / okno
+        if strihy and priem < 95:            # tmavý trailer zosvetliť
+            filt.append(f"eq=gamma={min(1.45, 1 + (95 - priem) / 110):.2f}:saturation=1.15")
+        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{bi / 30:.3f}", "-i", dlhy, "-t", f"{dlzka:.2f}"] +
+                           (["-vf", ",".join(filt)] if filt else []) + ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", cesta],
                            capture_output=True)
         if r.returncode == 0 and os.path.getsize(cesta) > 50000:
-            print(f"  trailer: {g['appid']} úsek od {zac + bi / 30:.1f} s")
+            print(f"  trailer: {g['appid']} úsek od {zac + bi / 30:.1f} s, jas {priem:.0f}, pás {pas}")
             return cesta
     print("  trailer: hra nemá video", g["appid"])
     return None
