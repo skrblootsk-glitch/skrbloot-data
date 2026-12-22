@@ -147,7 +147,7 @@ def trailer(g, kam, dlzka, strihy=False):
         pas = 0
         while pas < H // 5 and riad[pas] < 24 and riad[H - 1 - pas] < 24:
             pas += 1
-        orez = 1 - 2 * (pas + (0.6 if pas else 0)) / H
+        orez = 1 - 2 * (pas + (1 if pas else 0)) / H
         jas = [sum(f) / (W * H) / orez for f in fr]
         poh = [0] + [sum(abs(x - y) for x, y in zip(fr[i], fr[i - 1])) / (W * H) for i in range(1, n)]
         okno = int(dlzka * 30) + 1
@@ -263,7 +263,7 @@ def render(V, cesta, priecinok, html=HTML, sceny=None):
                      "-filter_complex", "[0:v][1:v]overlay=0:0:shortest=1,format=yuv420p"] if tr else \
                     ["-f", "image2pipe", "-framerate", "30", "-c:v", "mjpeg", "-i", "-"]
             ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error"] + vstup +
-                                  ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                                  ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-maxrate", "5M", "-bufsize", "8M",   # do 10 MB kvôli Discordu
                                    "-pix_fmt", "yuv420p", "-r", "30", "-f", "mp4", tmp], stdin=subprocess.PIPE)
             for f in range(int(dur * 30)):
                 pg.evaluate(f"draw('{sc}',{f / 30},{dur})")
