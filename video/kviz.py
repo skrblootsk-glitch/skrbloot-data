@@ -24,7 +24,7 @@ const V=__DATA__,H=__H__,S=document.getElementById("s");
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),eo=x=>1-Math.pow(1-cl(x),3),p=(t,a,d)=>cl((t-a)/d);
 const bk=x=>{x=cl(x);const c=2.2;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const fs=t=>t.length>26?60:t.length>18?74:92;
+const fs=t=>t.length>30?52:t.length>26?56:t.length>20?66:t.length>14?76:92;
 function hra(i,t,T){const g=V.items[i],u=g.img,r=t-H,od=r>=0;
  const sh=od?Math.exp(-r*8):0,sx=Math.sin(t*90)*24*sh,sy=Math.cos(t*77)*18*sh;
  let h="";
