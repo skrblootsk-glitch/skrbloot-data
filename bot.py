@@ -120,6 +120,49 @@ def steam_hladaj(extra=""):
     return vysledky
 
 
+def over_ceny(polozky):
+    """Vyhľadávanie Steamu ukáže pri niektorých hrách cenu balíka (napr. dve hry spolu) namiesto samotnej hry.
+    Preto sa cena, pôvodná cena aj zľava každej hry prepíšu podľa jej vlastnej ceny (price_overview).
+    Hra, ktorú Steam samostatne nepredáva, vypadne. Vráti len overené položky; pri oprave si zapamätá
+    cenu balíka v x["balik"], aby sa dala vymazať z histórie."""
+    von, opravene, bez = [], [], []
+    stare = {}
+    if os.path.exists("data/deals.json"):
+        stare = {d["appid"]: d for d in json.load(open("data/deals.json"))["zlavy"]}
+    for i in range(0, len(polozky), 100):
+        kus = polozky[i:i + 100]
+        try:
+            data = json.loads(stiahni("https://store.steampowered.com/api/appdetails?filters=price_overview&cc=sk&appids="
+                                      + ",".join(str(x["appid"]) for x in kus)))
+        except Exception as e:
+            print("  ! overenie cien zlyhalo:", e)
+            data = None
+        for x in kus:
+            if data is None:            # Steam neodpovedal: nechať len hry s rovnakou cenou ako naposledy
+                st = stare.get(x["appid"])
+                if st and st["n"] == x["n"] and st["o"] == x["o"]:
+                    von.append(x)
+                continue
+            d = (data.get(str(x["appid"])) or {}).get("data")
+            po = d.get("price_overview") if isinstance(d, dict) else None
+            if not po or po.get("currency") != "EUR":
+                bez.append(x["t"]); continue
+            n, o = round(po["final"] / 100, 2), round(po["initial"] / 100, 2)
+            if (n, o) != (x["n"], x["o"]):
+                opravene.append(f"{x['t']}: {x['o']}/{x['n']} -> {o}/{n}")
+                if x["n"] != n:
+                    x["balik"] = x["n"]
+                x["n"], x["o"], x["d"] = n, o, po.get("discount_percent") or 0
+            von.append(x)
+        time.sleep(1.5)
+    print(f"  ceny overené: {len(von)}, opravené (balíky): {len(opravene)}, bez samostatnej ceny: {len(bez)}")
+    for t in opravene[:20]:
+        print("   ", t)
+    if bez:
+        print("    nepredáva sa samostatne:", ", ".join(bez[:10]))
+    return von
+
+
 def epic_zadarmo():
     url = ("https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions"
            "?locale=sk&country=SK&allowCountries=SK")
@@ -180,6 +223,11 @@ def main():
         print("  ! čeština sa nepodarila:", e)
         cz = set()
 
+    kand = [x for x in vsetky if x["o"] and x["n"] and x["n"] > 0 and x["d"] >= PRAVIDLA["min_zlava"]
+            and x["rev_n"] >= PRAVIDLA["min_recenzii"] and x["rev_pct"] >= PRAVIDLA["min_hodnotenie"]]
+    overene = {x["appid"] for x in over_ceny(kand)}
+    vsetky = [x for x in vsetky if x["appid"] in overene]
+
     deals, zamietnute = [], 0
     for x in vsetky:
         if not (x["o"] and x["n"]) or x["n"] <= 0:
@@ -188,6 +236,9 @@ def main():
             zamietnute += 1; continue
         k = str(x["appid"])
         h = historia.setdefault(k, [])
+        balik = x.pop("balik", None)
+        if balik is not None:            # cena balíka do histórie hry nepatrí
+            h[:] = [z for z in h if z[1] != balik]
         if not h or h[-1][0] != DNES:
             h.append([DNES, x["n"]])
         else:
