@@ -34,7 +34,8 @@ MERCH = {"Funko POP!", "Figúrky", "LEGO", "Pokémon karty", "Plyšové hračky"
          "Hrnčeky", "Tričká", "Kľúčenky", "MTG karty", "One Piece karty", "Yu-Gi-Oh! karty"}
 KREDITY = {"Digitálne kredity"}   # PSN a Roblox karty, Xbox Game Pass
 NA_SKLADE = re.compile(r"^(Na sklade|Skladom|K dodání ihned)", re.I)
-LIMIT = {"h": 60, "a": 200, "m": 150, "s": 60}   # koľko položiek bez zľavy ukážeme (na platformu pri hrách)
+LACNE = 55   # koľko najlacnejších hier na každú platformu ukážeme navyše k najnovším (nech lacné hry nezapadnú)
+LIMIT = {"h": 45, "a": 200, "m": 150, "s": 60}   # koľko položiek bez zľavy ukážeme (na platformu pri hrách)
 
 
 def platforma(nazov):
@@ -163,6 +164,12 @@ def spracuj(dnes):
         kluc = (v["cat"], v["p"] if v["cat"] == "h" else "")
         if pocty.get(kluc, 0) < LIMIT[v["cat"]]:
             pocty[kluc] = pocty.get(kluc, 0) + 1
+            vyber.append(v)
+    mam = {v["sid"] for v in vyber}
+    lacne = {}
+    for v in sorted((v for v in ostatne if v["cat"] == "h" and v["sid"] not in mam), key=lambda v: v["n"]):
+        if lacne.get(v["p"], 0) < LACNE:
+            lacne[v["p"]] = lacne.get(v["p"], 0) + 1
             vyber.append(v)
     zlavy.sort(key=lambda v: -v["d"])
 
