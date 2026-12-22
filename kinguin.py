@@ -318,7 +318,9 @@ def main():
             if not r or r[0] not in chcem:
                 continue
             sid, cena, cesta, nazov, typ = r
-            if sid not in vysledok or cena < vysledok[sid][0]:
+            # kľúč je pre ľudí jednoduchší a istejší než Steam darček: prednosť dostane, keď je drahší najviac o 10 %
+            vaha = lambda c, t: c * (1.1 if t == "g" else 1)
+            if sid not in vysledok or vaha(cena, typ) < vaha(vysledok[sid][0], vysledok[sid][3]):
                 vysledok[sid] = [cena, cesta, nazov[:90], typ]
     if proc.wait() != 0 or n < 10000:
         sys.exit(f"Feed sa nepodarilo stiahnuť celý (položiek {n}) - kinguin.json nemením.")
