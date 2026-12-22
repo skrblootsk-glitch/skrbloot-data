@@ -104,7 +104,7 @@ def stiahni_obal(g, kam):
     return None, False
 
 
-def trailer(g, kam, dlzka):
+def trailer(g, kam, dlzka, strihy=False):
     """Vystrihne kus akcie z oficiálneho traileru na Steame (preskočí úvodné logá).
     Vráti cestu k 1080x1920 klipu alebo None (vtedy sa použije obal hry)."""
     try:
@@ -150,7 +150,7 @@ def trailer(g, kam, dlzka):
             if min(j) < 28:                 # žiadne prechody do čiernej
                 continue
             m = poh[i + 1:i + okno]
-            if max(m) > 60:                 # žiadny tvrdý strih uprostred
+            if not strihy and max(m) > 60:  # žiadny tvrdý strih uprostred
                 continue
             skore = sum(m) + sum(j) / okno * 0.5
             if skore > best:
@@ -192,19 +192,19 @@ function hra(i,t,T){const g=V.items[i],u=g.img;
  h+= g.v?`<div class="a" style="left:0;top:150px;width:1080px;height:1620px;background:url('${u}') center/cover"></div>`
         :`<div class="a" style="left:0;top:560px;width:1080px;height:505px;background:url('${u}') center/cover"></div>`;
  h+=`</div>`}
- h+=`<div class="a" style="left:0;right:0;bottom:0;height:900px;background:linear-gradient(transparent,rgba(0,0,0,.92) 55%)"></div>`;
+ h+=`<div class="a" style="left:0;right:0;bottom:0;height:1080px;background:linear-gradient(transparent,rgba(0,0,0,.92) 50%)"></div>`;
  h+=`<div class="a" style="left:0;right:0;top:0;height:420px;background:linear-gradient(rgba(0,0,0,.75),transparent)"></div>`;
  // meno hry
  const nm=i===0?1:eo(p(t,0,.15));
- h+=`<div class="a ab st" style="left:50px;right:50px;top:${1180+(1-nm)*30}px;opacity:${nm};color:#fff;font-size:${fs(g.t)}px;line-height:1.02;text-align:center">${esc(g.t)}</div>`;
+ h+=`<div class="a ab st" style="left:50px;right:50px;top:${1000+(1-nm)*30}px;opacity:${nm};color:#fff;font-size:${fs(g.t)}px;line-height:1.02;text-align:center">${esc(g.t)}</div>`;
  // stará cena
- h+=`<div class="a" style="left:0;right:0;top:${g.t.length>18?1395:1330}px;text-align:center;opacity:${nm}"><span class="ab" style="position:relative;font-size:70px;color:#cfc8b0">${g.o}<span class="a" style="left:-8px;top:48%;height:10px;width:${(i===0?1:p(t,.08,.15))*108}%;background:#e3261b;border-radius:6px"></span></span></div>`;
+ h+=`<div class="a" style="left:0;right:0;top:${g.t.length>18?1215:1150}px;text-align:center;opacity:${nm}"><span class="ab" style="position:relative;font-size:70px;color:#cfc8b0">${g.o}<span class="a" style="left:-8px;top:48%;height:10px;width:${(i===0?1:p(t,.08,.15))*108}%;background:#e3261b;border-radius:6px"></span></span></div>`;
  // nová cena - dopad
  const t0=i===0?0:.12,k=i===0?eo(p(t,0,.25)):p(t,t0,.12),sc=i===0?(1.12-.12*k)*(1+.03*Math.sin(t*10)):t<t0?0:(1+2.2*(1-k))*(1+.03*Math.sin(t*10));
- h+=`<div class="a ab st" style="left:${g.tr?sx:0}px;right:${g.tr?-sx:0}px;top:${(g.t.length>18?1480:1420)+(g.tr?sy:0)}px;text-align:center;font-size:250px;line-height:1;color:#ffd400;transform:scale(${sc});opacity:${i===0?1:cl(k*3)}">${g.n}</div>`;
+ h+=`<div class="a ab st" style="left:${g.tr?sx:0}px;right:${g.tr?-sx:0}px;top:${(g.t.length>18?1300:1240)+(g.tr?sy:0)}px;text-align:center;font-size:250px;line-height:1;color:#ffd400;transform:scale(${sc});opacity:${i===0?1:cl(k*3)}">${g.n}</div>`;
  // nálepka zľavy
  const sp=i===0?1:bk(p(t,.42,.25));
- h+=`<div class="a ab" style="right:40px;top:1040px;background:#e3261b;color:#fff;font-size:92px;padding:6px 26px;border-radius:14px;border:7px solid #000;transform:rotate(${8-(1-sp)*40}deg) scale(${sp});opacity:${cl(sp)}">−${g.d} %</div>`;
+ h+=`<div class="a ab" style="right:40px;top:860px;background:#e3261b;color:#fff;font-size:92px;padding:6px 26px;border-radius:14px;border:7px solid #000;transform:rotate(${8-(1-sp)*40}deg) scale(${sp});opacity:${cl(sp)}">−${g.d} %</div>`;
  h+=hornaLista(i,T,t);return h}
 function hornaLista(i,T,t){// hook je hore stále, v 1. sekunde väčší
  const big=i===0?1-eo(p(t,.9,.35)):0,f=86+40*big;
@@ -216,20 +216,20 @@ function koniec(t){const a=bk(p(t,0,.3)),b=eo(p(t,.25,.3));
  h+=`<div class="a ab" style="left:0;right:0;top:880px;text-align:center;font-size:150px;transform:translateY(${Math.sin(t*12)*14}px)">👇</div>`;
  h+=`<div class="a" style="left:0;right:0;top:1130px;text-align:center;opacity:${b}"><span class="ab" style="font-size:72px;color:#fff;background:#000;padding:16px 40px;border-radius:20px">skrbloot.sk</span></div>`;
  h+=`<svg class="a" style="left:400px;top:1330px;width:280px;height:322px;transform:rotate(${Math.sin(t*6)*6}deg)"><use href="#sk"/></svg>`;
- h+=`<div class="a" style="left:0;right:0;top:1790px;text-align:center;font:500 30px DM;color:#5c5440">${esc(V.foot)}</div>`;return h}
+ h+=`<div class="a" style="left:0;right:0;top:1700px;text-align:center;font:500 30px DM;color:#5c5440">${esc(V.foot)}</div>`;return h}
 window.draw=(sc,t,T)=>{S.innerHTML=sc==="k"?koniec(t):hra(+sc,t,T)};
 window.ready=Promise.all([document.fonts.ready,...V.items.map(g=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=g.img}))]);
 </script></body></html>'''
 
 
-def render(V, cesta, priecinok):
+def render(V, cesta, priecinok, html=HTML, sceny=None):
     from playwright.sync_api import sync_playwright
-    html = HTML.replace("__SYM__", open(os.path.join(KOREN, "mascot.svgsym"), encoding="utf-8").read()) \
+    html = html.replace("__SYM__", open(os.path.join(KOREN, "mascot.svgsym"), encoding="utf-8").read()) \
                .replace("__F__", "file://" + os.path.join(KOREN, "fonts")) \
                .replace("__DATA__", json.dumps(V, ensure_ascii=False))
     stranka = os.path.join(priecinok, "_v.html")
     open(stranka, "w", encoding="utf-8").write(html)
-    sceny = [(str(i), 1.9 if i == 0 else 1.7) for i in range(len(V["items"]))] + [("k", 1.6)]
+    sceny = sceny or [(str(i), 1.9 if i == 0 else 1.7) for i in range(len(V["items"]))] + [("k", 1.6)]
     casti = []
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path=os.environ.get("CHROME") or None,
@@ -265,11 +265,9 @@ def render(V, cesta, priecinok):
         os.remove(c)
 
 
-def main():
+def vypis(video, img):
+    """Pôvodný štýl: štyri hry s cenami. Vráti (popis, tagy, použité appid)."""
     hook, hry, popis, tagy = format_dna()
-    os.makedirs(OUT, exist_ok=True)
-    img = os.path.join(OUT, "_img")
-    os.makedirs(img, exist_ok=True)
     items = []
     for g in hry:
         sub, zvisly = stiahni_obal(g, img)
@@ -282,12 +280,29 @@ def main():
     V = {"hook": hook, "items": items, "dok": "do 4. 1." if DNES <= datetime.date(2027, 1, 4) and DNES >= datetime.date(2026, 12, 18) else "teraz",
          "foot": f"Ceny k {DNES.day}. {DNES.month}. {DNES.year} · môžu sa zmeniť"}
     print("Formát:", hook, "|", ", ".join(i["t"] for i in items))
-    if not os.environ.get("TEST_HRY"):
-        for g in hry:
-            POUZITE[str(g["appid"])] = DNES.isoformat()
-        json.dump(POUZITE, open(POUZITE_SUBOR, "w", encoding="utf-8"), indent=0)
-    video = os.path.join(OUT, f"skrbloot_{DNES.isoformat()}.mp4")
     render(V, video, img)
+    return popis, tagy, [g["appid"] for g in hry]
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    img = os.path.join(OUT, "_img")
+    os.makedirs(img, exist_ok=True)
+    video = os.path.join(OUT, f"skrbloot_{DNES.isoformat()}.mp4")
+    # štýly sa striedajú: párny deň kvíz „Uhádneš cenu?“, nepárny deň výpis zliav
+    styl = os.environ.get("STYL") or ("kviz" if DEN % 2 == 0 and not os.environ.get("TEST_HRY") else "vypis")
+    von = None
+    if styl == "kviz":
+        try:
+            import kviz
+            von = kviz.vyrob(video, img)
+        except Exception as e:
+            print("Kvíz sa nepodaril, robím výpis zliav:", repr(e))
+    popis, tagy, appidy = von or vypis(video, img)
+    if not os.environ.get("TEST_HRY"):
+        for a in appidy:
+            POUZITE[str(a)] = DNES.isoformat()
+        json.dump(POUZITE, open(POUZITE_SUBOR, "w", encoding="utf-8"), indent=0)
     text = (f"{popis}\nOverené ceny nájdeš na skrbloot.sk\n"
             f"{' '.join(dict.fromkeys(tagy + ['#hry', '#gaming', '#slovensko', '#skrbloot']))}")
     open(os.path.join(OUT, "popis.txt"), "w", encoding="utf-8").write(text)
@@ -296,6 +311,7 @@ def main():
     if hook_url:
         from video import posli_discord
         posli_discord(hook_url, video, "🎬 **Dnešné video je hotové!** Stiahni, pridaj trendovú hudbu a zverejni 18:00-20:00.\n"
+                      + ("Je to kvíz so zvukom: pôvodný zvuk nechaj na 100 %, hudbu pod ním stiahni na 20-30 %.\n" if von else "") +
                       "Popis na skopírovanie:\n```\n" + text + "\n```")
         print("Poslané na Discord.")
         try:
