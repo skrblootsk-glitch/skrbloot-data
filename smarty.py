@@ -107,7 +107,7 @@ def ceny_cz(dnes, od30):
             pred = [c for d, c in h[:-1] if d >= od30]
             ref = max(pred) if pred else n
             d = round((ref - n) / ref * 100) if ref > n else 0
-            out[x["id"]] = {"n": n, "o": ref if d >= 5 else n, "d": d if d >= 5 else 0,
+            out[x["id"]] = {"t": x["t"], "n": n, "o": ref if d >= 5 else n, "d": d if d >= 5 else 0,
                             "u": AFF_CZ + urllib.parse.quote(x["url"], safe=""), "h": h[-60:]}
     except Exception as e:
         print("Smarty.cz feed zlyhal:", e)
