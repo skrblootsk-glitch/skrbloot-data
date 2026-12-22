@@ -12,6 +12,7 @@ AVATAR = "https://raw.githubusercontent.com/skrblootsk-glitch/skrbloot-data/main
 UA = {"User-Agent": "Mozilla/5.0 (Skrbloot bot)", "Content-Type": "application/json"}
 ROLA_ZADARMO = os.environ.get("DISCORD_ROLA_ZADARMO", "")
 ROLA_MEGA = os.environ.get("DISCORD_ROLA_MEGA", "")
+HADAJ_OD = "2026-12-28"
 
 
 def _posli(hook, payload):
@@ -153,10 +154,9 @@ def ping_mega(payload, d, poslane, dnes):
 
 
 def spusti(deals, poslane, teraz):
-    # Hádaj cenu je pozastavená, kým nebude na serveri aspoň ~20 ľudí (anketa bez hlasov pôsobí mŕtvo).
-    # Zapnúť: v bot.yml pridať env HADAJ_CENU: "1"
+    # Hádaj cenu beží od 28. 12. 2026 (pondelok). Vypnúť: v bot.yml pridať env HADAJ_CENU: "0"
     try:
-        if os.environ.get("HADAJ_CENU") == "1":
+        if teraz.date().isoformat() >= HADAJ_OD and os.environ.get("HADAJ_CENU") != "0":
             hadaj_cenu(deals, poslane, teraz, os.environ.get("DISCORD_WEBHOOK_POKEC"))
     except Exception as e:
         print("  ! Hádaj cenu:", e)
