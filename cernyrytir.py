@@ -57,6 +57,10 @@ def spracuj(dnes):
             h[-1][1] = n
         else:
             h.append([dnes, n])
+        # ceny sú v Kč, do € ich prepočítavame denným kurzom: rozdiel do 0,5 % je len kurz, nie zmena ceny
+        for e in h:
+            if abs(e[1] - n) <= n * .005:
+                e[1] = n
         hist[x["id"]] = h[-90:]
         pred = [c for d, c in h[:-1] if d >= od30]
         ref = max(pred) if pred else n
