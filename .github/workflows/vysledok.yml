@@ -1,37 +1,31 @@
 name: Skrbloot vysledok sutaze (jednorazovo)
 
+# Spustí sa po nahratí vetvy "losovanie" (vysledok.json + vysledok.mp4). Na konci vetvu aj video zmaže,
+# aby mená súťažiacich neostali uložené.
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
-    paths: ["data/vysledok.json"]
+    branches: [losovanie]
 
 permissions:
   contents: write
-
-concurrency:
-  group: skrbloot-data-zapis
-  cancel-in-progress: false
 
 jobs:
   vysledok:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Instagram, Facebook a Discord
+      - name: Video na dočasnú adresu
+        run: gh release upload video vysledok.mp4 --clobber
+      - name: Instagram a Facebook
         env:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           DISCORD_WEBHOOK_NEWS: ${{ secrets.DISCORD_WEBHOOK_NEWS }}
-        run: python -u video/vysledok.py
-      - name: Uložiť, čo už vyšlo
+        run: python3 -u video/vysledok.py
+      - name: Upratať (Facebook si video sťahuje ešte chvíľu po odpovedi)
         run: |
-          git config user.name "skrbloot-bot"
-          git config user.email "bot@skrbloot.sk"
-          git add data/ig.json
-          git diff --cached --quiet && exit 0
-          git commit -m "Sutaz: vysledok zverejneny"
-          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          python3 -c "import json;v=json.load(open('vysledok.json'));print('cakam' if v['fb'] else 'test')" | grep -q cakam && sleep 240 || true
+          gh release delete-asset video vysledok.mp4 -y
+          git push origin --delete losovanie
