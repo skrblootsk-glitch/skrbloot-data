@@ -56,7 +56,7 @@ def nacitaj_feed(url=None):
             g = lambda t: (el.findtext(t) or "").strip()
             alt = [x.text.strip() for x in el.findall("IMGURL_ALTERNATIVE") if x.text]
             yield {
-                "id": g("ITEM_ID"), "t": re.sub(r"\?{2,}", "", g("PRODUCTNAME") or g("PRODUCT")).replace("  ", " ").strip(),
+                "id": g("ITEM_ID"), "t": re.sub(r"\?{2,}", "", g("PRODUCTNAME") or g("PRODUCT")).replace("  ", " ").replace("Videokamera", "Videogame").strip(),  # zlý preklad vo feede (LEGO Movie 2)
                 "url": g("URL"), "img": alt[0] if alt else g("IMGURL"),
                 "n": g("PRICE_VAT"), "kat": g("CATEGORYTEXT"), "vyr": g("MANUFACTURER"),
                 "typ": g("ITEM_TYPE"), "sklad": g("STORE_STATUS"),
