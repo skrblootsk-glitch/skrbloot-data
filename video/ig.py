@@ -118,6 +118,10 @@ def main():
     for meno in ("story_hra-dna.jpg", "story_zadarmo.jpg", "story_pod-5-eur.jpg"):
         if meno not in a or a[meno][1] != kedy or stav.get(meno) == kedy:
             continue
+        # hra zadarmo sa mení o 17:00: bez čerstvého obrázka (krok „Čerstvé stories“) radšej nič
+        if meno == "story_zadarmo.jpg" and not os.path.exists(os.path.join(KOREN, "..", "out", meno)):
+            print("Story zadarmo vynechávam, obrázok nie je čerstvý.")
+            continue
         pid = zverejni({"media_type": "STORIES", "image_url": priama(a[meno][0])})
         if pid:
             stav[meno] = kedy
