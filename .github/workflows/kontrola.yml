@@ -1,0 +1,46 @@
+name: Skrbloot kontrola webu
+
+on:
+  schedule:
+    - cron: "41 3 * * *"   # každú noc okolo 4:41 nášho času (zimný čas)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency: kontrola
+
+jobs:
+  kontrola:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prehliadač
+        run: |
+          pip -q install playwright
+          python -m playwright install --with-deps chromium >/dev/null
+      - name: Kontrola skrbloot.sk a skrbloot.cz
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK_FREE: ${{ secrets.DISCORD_WEBHOOK_FREE }}
+          DISCORD_WEBHOOK_NEWS: ${{ secrets.DISCORD_WEBHOOK_NEWS }}
+          DISCORD_WEBHOOK_SHOP: ${{ secrets.DISCORD_WEBHOOK_SHOP }}
+          DISCORD_WEBHOOK_POKEC: ${{ secrets.DISCORD_WEBHOOK_POKEC }}
+          DISCORD_WEBHOOK_VIDEO: ${{ secrets.DISCORD_WEBHOOK_VIDEO }}
+        run: python -u kontrola_webu.py
+      - name: Uložiť výsledok
+        run: |
+          git config user.name "Skrbloot bot"
+          git config user.email "skrbloot.sk@gmail.com"
+          git add data/kontrola.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Kontrola webu $(date -u +'%Y-%m-%d %H:%M')"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
