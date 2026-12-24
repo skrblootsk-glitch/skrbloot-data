@@ -253,8 +253,17 @@ def kolo():
     porovnaj_ceny(n, stranky, steam, ocak, nazvy)
     zvysok = sorted(a for a in odkazy if a not in stranky); hry = [a for a in zvysok if re.search(r"/(hra|cena)/", a)]
     zvysok = [a for a in zvysok if a not in hry] + random.sample(hry, min(60, len(hry)))
-    for a, (st, _, _) in zip(zvysok, naraz(stiahni, zvysok)):
+    for a, (st, kam, _) in zip(zvysok, naraz(stiahni, zvysok)):
         if st != 200: n.pridaj("Mŕtvy odkaz na webe", a, st)
+        elif urllib.parse.unquote(cesta(kam)).rstrip("/") != urllib.parse.unquote(cesta(a)).rstrip("/"): n.pridaj("Odkaz s presmerovaním", a, "vedie na " + kam)
+    # vypredané hry musia mať stránku „vypredané“, nie chybu 404 (Google ich už pozná)
+    try: vyp = json.loads(stiahni(DATA + "smarty_vypredane.json?" + str(int(time.time())))[2])
+    except Exception: vyp = {}
+    for sid in random.sample(sorted(vyp), min(10, len(vyp))):
+        a = f"{random.choice((SK, CZ))}/cena/x-{sid}"; st, _, h = stiahni(a)
+        if st != 200: n.pridaj("Vypredaná hra", a, f"stránka vracia {st}")
+    for u, h in stranky.items():
+        if "/cdn-cgi/l/email-protection" in h: n.pridaj("Pokazený e-mail", u, "Cloudflare schoval e-mail za odkaz, ktorý Google hlási ako 404"); break
     print(f"  stránok {len(stranky)}, ďalších odkazov {len(zvysok)}, hier s cenou {len(ocak)}, nálezov {len(n)}")
     prehliadac(n); zazemie(n, D)
     return n, len(stranky) + len(zvysok)

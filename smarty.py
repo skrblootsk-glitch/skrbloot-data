@@ -113,9 +113,26 @@ def ceny_cz(dnes, od30):
     except Exception as e:
         print("Smarty.cz feed zlyhal:", e)
         return {}
-    json.dump({k: v for k, v in hist.items() if k in out}, open(cesta, "w"), separators=(",", ":"))
+    od90 = (datetime.date.fromisoformat(dnes) - datetime.timedelta(days=90)).isoformat()
+    json.dump({k: v for k, v in hist.items() if k in out or v[-1][0] >= od90}, open(cesta, "w"), separators=(",", ":"))
     print(f"Smarty.cz: {len(out)} produktov na sklade")
     return out
+
+
+def vypredane(kat, dnes, od90):
+    """Hry, ktoré vypadli zo skladu, si 90 dní pamätáme (data/smarty_vypredane.json), aby ich stránka
+    /cena/<nazov>-<sid> neskončila chybou 404, ale ukázala „vypredané“ s poslednou cenou a inými možnosťami.
+    {sid: [posledný deň na sklade, ...riadok katalógu]}"""
+    cesta = "data/smarty_vypredane.json"
+    try: v = json.load(open(cesta))
+    except Exception: v = {}
+    try: stare = json.load(open("data/smarty_hry.json"))
+    except Exception: stare = {}
+    for sid, z in (stare.get("hry") or {}).items():
+        if sid not in kat: v[sid] = [stare.get("aktualizovane") or dnes] + z
+    v = {k: x for k, x in v.items() if k not in kat and x[0] >= od90}
+    json.dump(v, open(cesta, "w"), ensure_ascii=False, separators=(",", ":"))
+    print(f"Smarty: {len(v)} vypredaných hier si ešte pamätáme")
 
 
 def spracuj(dnes):
@@ -173,13 +190,15 @@ def spracuj(dnes):
             vyber.append(v)
     zlavy.sort(key=lambda v: -v["d"])
 
-    # históriu držíme len pre produkty, ktoré sú vo feede (vypredané vypadnú)
+    # históriu vypredaných držíme ešte 90 dní: keď sa vrátia na sklad, minimum ostane pravdivé
+    od90 = (datetime.date.fromisoformat(dnes) - datetime.timedelta(days=90)).isoformat()
     aktivne = {v["sid"] for v in vsetky}
-    hist = {k: v for k, v in hist.items() if k in aktivne}
+    hist = {k: v for k, v in hist.items() if k in aktivne or v[-1][0] >= od90}
     json.dump(hist, open(cesta, "w"), separators=(",", ":"))
     # katalóg všetkých hier na sklade pre stránky /cena/<nazov>-<sid> na webe
     kat = {v["sid"]: [v["t"], v["p"], v["url"], v["img"], v["n"], v["f"]] + ([v["czs"]["n"], v["czs"]["u"]] if "czs" in v else [])
            for v in vsetky if v["cat"] == "h"}
+    vypredane(kat, dnes, od90)
     json.dump({"aktualizovane": dnes, "hry": kat}, open("data/smarty_hry.json", "w"),
               ensure_ascii=False, separators=(",", ":"))
     print(f"Smarty: {len(vsetky)} herných produktov na sklade (z toho {sum(1 for v in vsetky if 'czs' in v)} aj na Smarty.cz), so zľavou {len(zlavy)}, "
