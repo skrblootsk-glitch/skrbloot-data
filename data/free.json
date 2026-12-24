@@ -1,6 +1,15 @@
 {
- "aktualizovane": "2026-12-24T15:59+00:00",
- "hry": [],
+ "aktualizovane": "2026-12-24T16:38+00:00",
+ "hry": [
+  {
+   "t": "Sea of Stars: Sunset Edition",
+   "kde": "Epic Games Store",
+   "do": "2026-12-25",
+   "konci": "2026-12-25T16:00:00Z",
+   "img": "https://cdn1.epicgames.com/spt-assets/97b217e3fcfc497b8b465e415e100e91/sea-of-stars-sunset-edition-e1dt5.jpg",
+   "url": "https://store.epicgames.com/p/sea-of-stars-sunset-edition-c9cf97"
+  }
+ ],
  "predplatne": [
   {
    "sluzba": "PS Plus Essential",
