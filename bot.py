@@ -514,8 +514,11 @@ def main():
                     poslane[f"darcek:{v['sid']}"] = [DNES, v["n"]]
 
     # týždenný e-mail so zľavami (štvrtok podvečer)
+    # Epic mení hru zadarmo vo štvrtok o 17:00 nášho času: e-mail čaká, kým nová hra nabehne (najneskôr do 18:00 UTC)
+    o3h = (TERAZ + datetime.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M")
+    konci_hned = any(str(f.get("konci") or "9")[:16] < o3h for f in free)
     if os.environ.get("BREVO_API_KEY") and TERAZ.weekday() == 3 and TERAZ.hour >= 15 \
-            and f"news:{DNES}" not in poslane:
+            and (not konci_hned or TERAZ.hour >= 18) and f"news:{DNES}" not in poslane:
         try:
             import newsletter
             if newsletter.posli_tyzdenny(deals, obchod, free, TERAZ.date()):
