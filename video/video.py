@@ -60,7 +60,7 @@ def poznamka_steam(g):
 def poznamka_shop(v):
     moz = [f"Zlacnelo o {v['d']} %. Beriem!"] if v.get("d") else []
     moz += {
-        "h": ["Darček, čo sa nevráti.", "Na sviatky ako stvorená.", "Pod stromček ideálna."],
+        "h": ["Darček, čo sa nevráti.", "Na víkend ako stvorená.", "Do zbierky ideálna."],
         "a": ["Toto poteší každého hráča.", "Upgrade, za ktorý ti poďakuje.", "Lepšie ako ponožky. Oveľa."],
         "m": ["Na poličku k PC. Povinne.", "Zberateľ sa poteší.", "Malý darček, veľká radosť."],
     }.get(v["cat"], []) + ["Tip Skrblootu."]
@@ -121,7 +121,7 @@ def format_dna():
                 mix.append(by[c].pop(0))
     if len(mix) >= 4:
         formaty.append(("Darčeky pre hráča", "do 90 € · Smarty.sk", [shop_polozka(v) for v in mix],
-                        "Darčeky pre hráča, čo nesklamú 🎁 Ktorý by si chcel? 👇", ["#darcek", "#vianoce", "#gaming"]))
+                        "Darčeky pre hráča, čo nesklamú 🎁 Ktorý by si chcel? 👇", ["#darcek", "#hry", "#gaming"]))
     # 4) Hry v češtine
     cz = [g for g in popularne if g.get("cz")]
     if len(cz) >= 5:
