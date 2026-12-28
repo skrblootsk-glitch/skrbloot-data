@@ -1,13 +1,13 @@
 {
- "aktualizovane": "2026-12-28T15:40+00:00",
+ "aktualizovane": "2026-12-28T16:00+00:00",
  "hry": [
   {
-   "t": "Monument Valley 3",
+   "t": "Alien: Isolation",
    "kde": "Epic Games Store",
-   "do": "2026-12-28",
-   "konci": "2026-12-28T16:00:00Z",
-   "img": "https://cdn1.epicgames.com/spt-assets/4b555b48044646f78cb7a98425cc083e/monument-valley-3-128ta.png",
-   "url": "https://store.epicgames.com/p/monument-valley-3-e8f642"
+   "do": "2026-12-29",
+   "konci": "2026-12-29T16:00:00Z",
+   "img": "https://cdn1.epicgames.com/df37f065c3f14eadbf011177396e2966/offer/EGS_AlienIsolation_CreativeAssembly_S5-1920x1080-1cf3b9a86adcefeebf903451b1b3fb49.jpg",
+   "url": "https://store.epicgames.com/p/alien-isolation"
   }
  ],
  "predplatne": [
