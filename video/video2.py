@@ -7,7 +7,9 @@
 - krátke (~9 s), aby ho ľudia pozreli celé a pustili znova,
 - na konci otázka do komentárov, maskot len malý podpis.
 
-Výstup: out/skrbloot_<dátum>.mp4 (1080x1920, 30 fps, bez zvuku - trendovú hudbu pridáš v TikToku)
+Od 31. 12. 2026 je hlavný štýl plastelínová scénka (scenky.py + sceny.py + plast.py), toto je záloha.
+
+Výstup: out/skrbloot_<dátum>.mp4 (1080x1920, 30 fps)
 a out/popis.txt. Spúšťa ho .github/workflows/video.yml.
 """
 import json, os, sys, subprocess, datetime, random, urllib.request
@@ -38,6 +40,9 @@ try:
     POUZITE = {a: d for a, d in json.load(open(POUZITE_SUBOR, encoding="utf-8")).items() if d != DNES.isoformat()}
 except Exception:
     POUZITE = {}
+# hry z videí, ktoré vznikli ručne mimo bota
+for _a, _d in (json.load(open(os.path.join(KOREN, "pouzite_rucne.json"), encoding="utf-8")) if os.path.exists(os.path.join(KOREN, "pouzite_rucne.json")) else {}).items():
+    POUZITE[_a] = max(_d, POUZITE.get(_a, ""))
 
 
 def kratke_meno(t):
@@ -307,17 +312,25 @@ def main():
     img = os.path.join(OUT, "_img")
     os.makedirs(img, exist_ok=True)
     video = os.path.join(OUT, f"skrbloot_{DNES.isoformat()}.mp4")
-    # štýly sa striedajú: párny deň kvíz „Uhádneš cenu?“, nepárny deň výpis zliav
-    styl = os.environ.get("STYL") or ("kviz" if DEN % 2 == 0 and not os.environ.get("TEST_HRY") else "vypis")
+    # od 31. 12. 2026: každý deň v týždni iná plastelínová scénka so Skrblootom, v nedeľu kvíz „Uhádneš cenu?“
+    # keď sa niektorá nepodarí, skúsi sa ďalšia a úplne nakoniec pôvodný výpis zliav
+    TYZDEN = ["armady", "box", "vaha", "armady", "box", "vaha", "kviz"]
+    styl = os.environ.get("STYL") or ("vypis" if os.environ.get("TEST_HRY") else TYZDEN[DNES.weekday()])
     von = None
-    if styl == "kviz":
+    for s in ([] if styl == "vypis" else [styl] + ([] if os.environ.get("STYL") else [x for x in ("box", "vaha", "armady", "kviz") if x != styl])):
         try:
-            import kviz
-            von = kviz.vyrob(video, img)
+            if s == "kviz":
+                import kviz
+                von = kviz.vyrob(video, img)
+            else:
+                import scenky
+                von = scenky.vyrob(s, video, img)
         except Exception as e:
-            print("Kvíz sa nepodaril, robím výpis zliav:", repr(e))
+            print("Štýl", s, "sa nepodaril:", repr(e))
+        if von:
+            break
     popis, tagy, appidy = von or vypis(video, img)
-    if not os.environ.get("TEST_HRY"):
+    if not os.environ.get("TEST_HRY") and not os.environ.get("TEST"):
         for a in appidy:
             POUZITE[str(a)] = DNES.isoformat()
         json.dump(POUZITE, open(POUZITE_SUBOR, "w", encoding="utf-8"), indent=0)
@@ -328,8 +341,8 @@ def main():
     hook_url = os.environ.get("DISCORD_WEBHOOK_VIDEO")
     if hook_url:
         from video import posli_discord
-        posli_discord(hook_url, video, "🎬 **Dnešné video je hotové!** Stiahni, pridaj trendovú hudbu a zverejni 18:00-20:00.\n"
-                      + ("Je to kvíz so zvukom: pôvodný zvuk nechaj na 100 %, hudbu pod ním stiahni na 20-30 %.\n" if von else "") +
+        posli_discord(hook_url, video, "🎬 **Dnešné video je hotové!** Stiahni ho a zverejni 18:00-20:00.\n"
+                      + ("Video má vlastný zvuk: nechaj ho na 100 %, prípadnú hudbu pod ním stiahni na 10-20 %.\n" if von else "Pridaj trendovú hudbu.\n") +
                       "Popis na skopírovanie:\n```\n" + text + "\n```")
         print("Poslané na Discord.")
         try:

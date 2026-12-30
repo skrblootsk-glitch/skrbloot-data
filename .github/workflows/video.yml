@@ -30,8 +30,8 @@ jobs:
       - name: Nástroje
         if: steps.uz.outputs.skip != '1'
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install -q playwright
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libcairo2
+          pip install -q playwright numpy scipy pillow cairocffi opencv-python-headless
           python -m playwright install --with-deps chromium
       - name: Pamäť použitých hier
         if: steps.uz.outputs.skip != '1'

@@ -1,6 +1,10 @@
 name: Skrbloot video TEST (nový štýl)
 on:
   workflow_dispatch:
+    inputs:
+      styl:
+        description: armady, box, vaha, kviz, vypis
+        default: armady
 permissions:
   contents: write
 jobs:
@@ -14,12 +18,13 @@ jobs:
           python-version: "3.12"
       - name: Nástroje
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install -q playwright
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libcairo2
+          pip install -q playwright numpy scipy pillow cairocffi opencv-python-headless
           python -m playwright install --with-deps chromium
       - name: Video
         env:
-          TEST_HRY: "1238840,203160,433340,218620"
+          TEST: "1"
+          STYL: ${{ inputs.styl }}
         run: python video/video2.py
       - name: Na stiahnutie
         env:
