@@ -1,6 +1,12 @@
 {
- "cas": "2026-12-30T04:35+00:00",
- "stranok": 577,
- "chyb": 0,
- "nalezy": []
+ "cas": "2026-12-31T04:42+00:00",
+ "stranok": 578,
+ "chyb": 1,
+ "nalezy": [
+  {
+   "druh": "Rozdielna cena",
+   "kde": "https://skrbloot.sk/lacne-hry-do-5-eur",
+   "co": "Trepang2: na stránke 23.25 €, správne 3.25 €"
+  }
+ ]
 }
