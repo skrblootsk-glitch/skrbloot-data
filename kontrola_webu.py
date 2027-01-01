@@ -134,14 +134,16 @@ MAPA_SK = {"/nejlepsi-slevy": "/najlepsie-zlavy", "/levne-hry-do-125-kc": "/lacn
 def ceny_na_stranke(h):
     """prvá cena za každým odkazom na hru: [(appid, cena)]"""
     h = re.sub(r"<(script|style)\b.*?</\1>", " ", h, flags=re.S | re.I)
-    kusy = re.split(r'href="(?:https://skrbloot\.(?:sk|cz))?/hra/[^"]*?-(\d+)[^"]*"', h)
+    kusy = re.split(r'href="(?:https://skrbloot\.(?:sk|cz))?/hra/[^"?#]*-(\d+)(?:[?#][^"]*)?"', h)
     von = []
     for i in range(1, len(kusy) - 1, 2):
         kus = kusy[i + 1]
         if "</section>" in kus: kus = kus[:kus.index("</section>")]
         kus = re.sub(r"<s\b.*?</s>", " ", kus, flags=re.S)
-        m = re.search(r"(\d[\d \xa0]*(?:,\d\d)?)[ \xa0](€|Kč)", cisty(">" + kus)[:260])
-        if m: von.append((int(kusy[i]), cena(m.group(1)), m.group(2)))
+        # tisíce na webe delí pevná medzera; obyčajná medzera znamená, že číslo pred ňou patrí názvu hry (Trepang2 3,25 €)
+        kus = cisty(">" + kus.replace("&nbsp;", "¤").replace("\xa0", "¤"))[:260]
+        m = re.search(r"(?<![\d,¤])((?:\d{1,3}(?:¤\d{3})+|\d+)(?:,\d\d)?)[ ¤](€|Kč)", kus)
+        if m: von.append((int(kusy[i]), cena(m.group(1).replace("¤", "")), m.group(2)))
     return von
 
 

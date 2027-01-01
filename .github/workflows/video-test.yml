@@ -32,4 +32,5 @@ jobs:
         run: |
           cp out/skrbloot_*.mp4 out/skrbloot_test.mp4
           gh release view video-test >/dev/null 2>&1 || gh release create video-test --title "Test videa" --notes "Testy nového štýlu."
-          gh release upload video-test out/skrbloot_test.mp4 --clobber
+          # keď beží viac testov naraz, počká a skúsi znova
+          for i in 1 2 3 4; do gh release upload video-test out/skrbloot_test.mp4 --clobber && exit 0; sleep $((i*15)); done; exit 1
