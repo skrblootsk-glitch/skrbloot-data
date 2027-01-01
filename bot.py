@@ -548,7 +548,7 @@ def main():
         payload = {"username": "Skrbloot", "avatar_url": AVATAR, "embeds": [{
             "title": f"🎁 {g['t']} - ZADARMO",
             "url": g["url"],
-            "description": f"Na **{g['kde']}** úplne zadarmo, hra ti ostane navždy.\n{kedy}",
+            "description": f"Na **{g['kde']}** úplne zadarmo, hra ti ostane navždy.\n{kedy}\n\n🎁 [Všetky hry zadarmo na jednom mieste](https://skrbloot.sk/hry-zadarmo)",
             "color": 0x4CC27A,
             "footer": {"text": "skrbloot.sk · hry zadarmo"},
         }]}
